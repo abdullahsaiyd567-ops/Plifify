@@ -14,7 +14,6 @@ import { db, getFriendlyFirestoreMessage, handleFirestoreError, OperationType } 
 import { normalizeAspect } from '../lib/aspect';
 import type { PlpFile } from '../types/models';
 import { RatioImage } from '../components/RatioImage';
-import { PlififyLogo } from '../components/BrandMark';
 
 const PAGE_SIZE = 12;
 
@@ -129,10 +128,7 @@ export function FilesPage({ onNavigate }: { onNavigate: (path: string) => void }
     <div className="flex-1 overflow-y-auto frame-scroll bg-[#F7F9FC] pb-4">
       <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#E5EAF2] px-4 pt-3 pb-3 pt-safe">
         <div className="flex items-center justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2.5">
-            <PlififyLogo size={32} />
-            <h1 className="text-lg font-bold tracking-tight text-[#0F172A]">Plifify</h1>
-          </div>
+          <h1 className="text-lg font-bold tracking-tight text-[#0F172A]">Plifify</h1>
           <span className="text-xs font-medium text-[#64748B] tabular-nums">
             {files.length > 0 ? `${files.length} PLP files` : 'PLP Library'}
           </span>
