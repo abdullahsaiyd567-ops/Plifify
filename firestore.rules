@@ -1,0 +1,252 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything unless explicitly allowed below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isHttpsUrl(url) {
+      return url is string && url.size() >= 10 && url.size() <= 1000 && url.matches('^https://.+');
+    }
+
+    function isOptionalHttpsUrl(url) {
+      return url is string && (url == '' || isHttpsUrl(url));
+    }
+
+    function isValidAspect(aspect) {
+      return aspect is map
+        && aspect.keys().hasAll(['mode', 'width', 'height', 'label'])
+        && aspect.keys().hasOnly(['mode', 'width', 'height', 'label'])
+        && aspect.mode is string && aspect.mode.size() >= 1 && aspect.mode.size() <= 32
+        && aspect.width is int && aspect.width >= 1 && aspect.width <= 10000
+        && aspect.height is int && aspect.height >= 1 && aspect.height <= 10000
+        && aspect.label is string && aspect.label.size() >= 1 && aspect.label.size() <= 40;
+    }
+
+    function isValidUser(data, uid) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'avatarId', 'role', 'downloadCount', 'createdAt', 'lastLoginAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'avatarId', 'role', 'downloadCount', 'createdAt', 'lastLoginAt'])
+        && data.uid is string && data.uid == uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.email is string && data.email.size() <= 160
+        && data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 40
+        && data.role in ['user', 'admin']
+        && data.downloadCount is int && data.downloadCount >= 0
+        && data.createdAt is timestamp
+        && data.lastLoginAt is timestamp;
+    }
+
+    function isValidUserDownload(data, fileId) {
+      return data.keys().hasAll(['fileId', 'title', 'previewImageUrl', 'aspect', 'downloadedAt', 'times'])
+        && data.keys().hasOnly(['fileId', 'title', 'previewImageUrl', 'aspect', 'downloadedAt', 'times'])
+        && data.fileId is string && data.fileId == fileId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && isHttpsUrl(data.previewImageUrl)
+        && isValidAspect(data.aspect)
+        && data.downloadedAt is timestamp
+        && data.times is int && data.times >= 1;
+    }
+
+    function isValidWarningAck(data, warningId) {
+      return data.keys().hasAll(['warningId', 'acknowledgedAt'])
+        && data.keys().hasOnly(['warningId', 'acknowledgedAt'])
+        && data.warningId is string && data.warningId == warningId
+        && data.acknowledgedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'iconUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'iconUrl', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && isOptionalHttpsUrl(data.iconUrl)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFile(data) {
+      return data.keys().hasAll(['title', 'description', 'categoryId', 'previewImageUrl', 'downloadUrl', 'aspect', 'downloadCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'description', 'categoryId', 'previewImageUrl', 'downloadUrl', 'aspect', 'downloadCount', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.description is string && data.description.size() <= 2000
+        && isValidId(data.categoryId)
+        && isHttpsUrl(data.previewImageUrl)
+        && isHttpsUrl(data.downloadUrl)
+        && isValidAspect(data.aspect)
+        && data.downloadCount is int && data.downloadCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWarning(data) {
+      return data.keys().hasAll(['title', 'message', 'target', 'targetUid', 'lockSeconds', 'active', 'createdAt', 'createdBy'])
+        && data.keys().hasOnly(['title', 'message', 'target', 'targetUid', 'lockSeconds', 'active', 'createdAt', 'createdBy'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 2000
+        && data.target in ['all', 'user']
+        && ((data.target == 'all' && (data.targetUid == null || data.targetUid == ''))
+          || (data.target == 'user' && isValidId(data.targetUid)))
+        && data.lockSeconds is int && data.lockSeconds >= 1 && data.lockSeconds <= 3600
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    // Users collection
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUser(incoming(), uid)
+        && incoming().role == 'user'
+        && incoming().downloadCount == 0
+        && incoming().createdAt == request.time
+        && incoming().lastLoginAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUser(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastLoginAt == request.time
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatarId', 'email', 'lastLoginAt'])
+            && incoming().downloadCount == existing().downloadCount)
+          ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['downloadCount', 'lastLoginAt'])
+            && incoming().downloadCount == existing().downloadCount + 1)
+        );
+      allow delete: if false;
+
+      match /downloads/{fileId} {
+        allow get: if isSignedIn() && isValidId(uid) && isValidId(fileId) && (request.auth.uid == uid || isAdmin());
+        allow list: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+        allow create: if isSignedIn()
+          && isValidId(uid)
+          && isValidId(fileId)
+          && request.auth.uid == uid
+          && isValidUserDownload(incoming(), fileId)
+          && incoming().times == 1
+          && incoming().downloadedAt == request.time
+          && exists(/databases/$(database)/documents/files/$(fileId));
+        allow update: if isSignedIn()
+          && isValidId(uid)
+          && isValidId(fileId)
+          && request.auth.uid == uid
+          && isValidUserDownload(incoming(), fileId)
+          && incoming().fileId == existing().fileId
+          && incoming().times == existing().times + 1
+          && incoming().downloadedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'previewImageUrl', 'aspect', 'downloadedAt', 'times']);
+        allow delete: if false;
+      }
+
+      match /warningAcks/{warningId} {
+        allow get: if isSignedIn() && isValidId(uid) && isValidId(warningId) && (request.auth.uid == uid || isAdmin());
+        allow list: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+        allow create: if isSignedIn()
+          && isValidId(uid)
+          && isValidId(warningId)
+          && request.auth.uid == uid
+          && isValidWarningAck(incoming(), warningId)
+          && incoming().acknowledgedAt == request.time
+          && exists(/databases/$(database)/documents/warnings/$(warningId));
+        allow update, delete: if false;
+      }
+    }
+
+    // Categories collection
+    match /categories/{categoryId} {
+      allow get: if isSignedIn() && isValidId(categoryId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'iconUrl', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    // Files collection
+    match /files/{fileId} {
+      allow get: if isSignedIn() && isValidId(fileId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin()
+        && isValidId(fileId)
+        && isValidFile(incoming())
+        && incoming().downloadCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow update: if isSignedIn()
+        && isValidId(fileId)
+        && isValidFile(incoming())
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin()
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/categories/$(incoming().categoryId))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'categoryId', 'previewImageUrl', 'downloadUrl', 'aspect', 'updatedAt']))
+          ||
+          (incoming().updatedAt == existing().updatedAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['downloadCount'])
+            && incoming().downloadCount == existing().downloadCount + 1)
+        );
+      allow delete: if isAdmin() && isValidId(fileId);
+    }
+
+    // Warnings collection
+    match /warnings/{warningId} {
+      allow get: if isSignedIn()
+        && isValidId(warningId)
+        && (existing().target == 'all' || existing().targetUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.target == 'all' || resource.data.targetUid == request.auth.uid || isAdmin());
+      allow create: if isAdmin()
+        && isValidId(warningId)
+        && isValidWarning(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && (incoming().target == 'all' || exists(/databases/$(database)/documents/users/$(incoming().targetUid)));
+      allow update: if isAdmin()
+        && isValidId(warningId)
+        && isValidWarning(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().diff(existing()).affectedKeys().hasOnly(['active', 'title', 'message', 'lockSeconds']);
+      allow delete: if isAdmin() && isValidId(warningId);
+    }
+  }
+}

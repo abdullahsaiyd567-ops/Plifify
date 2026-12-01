@@ -1,0 +1,276 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered Plifify user profile and role metadata",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "avatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"]
+        },
+        "downloadCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "avatarId",
+        "role",
+        "downloadCount",
+        "createdAt",
+        "lastLoginAt"
+      ]
+    },
+    "UserDownload": {
+      "title": "UserDownload",
+      "description": "Per-user download log for a specific PLP file",
+      "type": "object",
+      "properties": {
+        "fileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "previewImageUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "pattern": "^https://.+"
+        },
+        "aspect": {
+          "type": "object"
+        },
+        "downloadedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "times": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "fileId",
+        "title",
+        "previewImageUrl",
+        "aspect",
+        "downloadedAt",
+        "times"
+      ]
+    },
+    "WarningAck": {
+      "title": "WarningAck",
+      "description": "Record of a user acknowledging a mandatory timed warning",
+      "type": "object",
+      "properties": {
+        "warningId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "acknowledgedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["warningId", "acknowledgedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "PixelLab PLP file category",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "iconUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "iconUrl", "createdAt", "updatedAt"]
+    },
+    "PlpFile": {
+      "title": "PlpFile",
+      "description": "PixelLab PLP project file entry",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "previewImageUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "pattern": "^https://.+"
+        },
+        "downloadUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "pattern": "^https://.+"
+        },
+        "aspect": {
+          "type": "object"
+        },
+        "downloadCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "categoryId",
+        "previewImageUrl",
+        "downloadUrl",
+        "aspect",
+        "downloadCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Warning": {
+      "title": "Warning",
+      "description": "Mandatory timed warning or notice targeted to all users or a specific user",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "target": {
+          "type": "string",
+          "enum": ["all", "user"]
+        },
+        "targetUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lockSeconds": {
+          "type": "integer"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "title",
+        "message",
+        "target",
+        "targetUid",
+        "lockSeconds",
+        "active",
+        "createdAt",
+        "createdBy"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile documents keyed by Firebase Auth UID"
+    },
+    "/users/{uid}/downloads/{fileId}": {
+      "schema": { "$ref": "#/entities/UserDownload" },
+      "description": "User's unique PLP file download history"
+    },
+    "/users/{uid}/warningAcks/{warningId}": {
+      "schema": { "$ref": "#/entities/WarningAck" },
+      "description": "User's acknowledged mandatory warnings"
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Admin-managed PLP categories"
+    },
+    "/files/{fileId}": {
+      "schema": { "$ref": "#/entities/PlpFile" },
+      "description": "Admin-managed PixelLab PLP project files"
+    },
+    "/warnings/{warningId}": {
+      "schema": { "$ref": "#/entities/Warning" },
+      "description": "Admin-managed mandatory timed warnings"
+    }
+  }
+}

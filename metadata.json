@@ -1,0 +1,6 @@
+{
+  "name": "Plifify",
+  "description": "Mobile-first PixelLab PLP project directory for browsing, previewing, and downloading PLP templates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
