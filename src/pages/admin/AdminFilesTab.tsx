@@ -365,11 +365,20 @@ export function AdminFilesTab() {
               type="url"
               value={previewImageUrl}
               onChange={(e) => setPreviewImageUrl(e.target.value)}
-              placeholder="https://example.com/preview.jpg"
+              placeholder="https://i.postimg.cc/.../preview.jpg"
               maxLength={1000}
               required
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E5EAF2] bg-[#F7F9FC] focus:bg-white focus:border-[#2563EB] focus:outline-none text-sm"
             />
+            {(previewImageUrl.includes('://postimg.cc/') ||
+              previewImageUrl.includes('://ibb.co/')) && (
+              <p className="mt-1.5 text-[11px] font-medium text-[#B45309] bg-[#FEF3C7] border border-[#FDE68A] rounded-lg px-2.5 py-1.5">
+                This looks like a webpage link, not a direct image file. Copy the{' '}
+                <strong>Direct link</strong> (e.g.{' '}
+                <span className="font-mono-nums">https://i.postimg.cc/...</span> or{' '}
+                <span className="font-mono-nums">https://i.ibb.co/...</span>).
+              </p>
+            )}
           </div>
 
           <div>

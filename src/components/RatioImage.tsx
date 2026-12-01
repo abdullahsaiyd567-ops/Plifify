@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ImageOff } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ImageOff, RefreshCw } from 'lucide-react';
 import { normalizeAspect } from '../lib/aspect';
 import type { AspectConfig } from '../types/models';
 
@@ -11,6 +11,9 @@ interface RatioImageProps {
   surfaceClassName?: string;
 }
 
+const IMAGE_TIMEOUT_MS = 15000;
+const loadedImageCache = new Set<string>();
+
 export function RatioImage({
   src,
   alt,
@@ -19,13 +22,46 @@ export function RatioImage({
   surfaceClassName = 'bg-[#F7F9FC]',
 }: RatioImageProps) {
   const safeAspect = normalizeAspect(aspect);
-  const [loaded, setLoaded] = useState(false);
-  const [errored, setErrored] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const [loaded, setLoaded] = useState(() => Boolean(src && loadedImageCache.has(src)));
+  const [errored, setErrored] = useState(() => !src);
 
   useEffect(() => {
+    if (!src) {
+      setLoaded(false);
+      setErrored(true);
+      return;
+    }
+
+    setErrored(false);
+
+    if (loadedImageCache.has(src)) {
+      setLoaded(true);
+      return;
+    }
+
+    const imgEl = imgRef.current;
+    if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+      loadedImageCache.add(src);
+      setLoaded(true);
+      return;
+    }
+
     setLoaded(false);
-    setErrored(!src);
-  }, [src]);
+
+    const timer = window.setTimeout(() => {
+      setLoaded((prevLoaded) => {
+        if (!prevLoaded && !loadedImageCache.has(src)) {
+          setErrored(true);
+          return true;
+        }
+        return prevLoaded;
+      });
+    }, IMAGE_TIMEOUT_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [src, retryCount]);
 
   return (
     <div
@@ -47,14 +83,34 @@ export function RatioImage({
           <span className="text-[11px] font-medium leading-tight max-w-[140px] truncate">
             Preview unavailable
           </span>
+          {src && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                loadedImageCache.delete(src);
+                setRetryCount((n) => n + 1);
+              }}
+              className="mt-0.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#E5EAF2] text-[10px] font-semibold text-[#2563EB] hover:bg-[#EFF6FF]"
+            >
+              <RefreshCw className="w-3 h-3" aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+          )}
         </div>
       ) : (
         <img
+          ref={imgRef}
+          key={retryCount > 0 ? `${src}-${retryCount}` : src}
           src={src}
           alt={alt}
           referrerPolicy="no-referrer"
-          loading="lazy"
-          onLoad={() => setLoaded(true)}
+          loading="eager"
+          onLoad={() => {
+            if (src) loadedImageCache.add(src);
+            setLoaded(true);
+            setErrored(false);
+          }}
           onError={() => {
             setLoaded(true);
             setErrored(true);

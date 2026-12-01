@@ -18,6 +18,12 @@ import { PlififyLogo } from '../components/BrandMark';
 
 const PAGE_SIZE = 12;
 
+let cachedFilesState: {
+  files: PlpFile[];
+  lastDoc: QueryDocumentSnapshot<DocumentData> | null;
+  hasMore: boolean;
+} | null = null;
+
 function mapFileDoc(snap: QueryDocumentSnapshot<DocumentData>): PlpFile {
   const data = snap.data();
   return {
@@ -35,17 +41,19 @@ function mapFileDoc(snap: QueryDocumentSnapshot<DocumentData>): PlpFile {
 }
 
 export function FilesPage({ onNavigate }: { onNavigate: (path: string) => void }) {
-  const [files, setFiles] = useState<PlpFile[]>([]);
-  const [lastDoc, setLastDoc] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
-  const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [files, setFiles] = useState<PlpFile[]>(() => cachedFilesState?.files ?? []);
+  const [lastDoc, setLastDoc] = useState<QueryDocumentSnapshot<DocumentData> | null>(
+    () => cachedFilesState?.lastDoc ?? null,
+  );
+  const [hasMore, setHasMore] = useState<boolean>(() => cachedFilesState?.hasMore ?? false);
+  const [loading, setLoading] = useState<boolean>(() => cachedFilesState === null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const loadInitial = useCallback(async () => {
+  const loadInitial = useCallback(async (silent = false) => {
     if (!db) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setErrorMsg(null);
     try {
       const q = query(
@@ -56,11 +64,16 @@ export function FilesPage({ onNavigate }: { onNavigate: (path: string) => void }
       const snap = await getDocs(q);
       const hasNext = snap.docs.length > PAGE_SIZE;
       const pageDocs = hasNext ? snap.docs.slice(0, PAGE_SIZE) : snap.docs;
-      setFiles(pageDocs.map(mapFileDoc));
-      setLastDoc(pageDocs[pageDocs.length - 1] ?? null);
+      const mapped = pageDocs.map(mapFileDoc);
+      const nextLastDoc = pageDocs[pageDocs.length - 1] ?? null;
+      cachedFilesState = { files: mapped, lastDoc: nextLastDoc, hasMore: hasNext };
+      setFiles(mapped);
+      setLastDoc(nextLastDoc);
       setHasMore(hasNext);
     } catch (err) {
-      setErrorMsg(getFriendlyFirestoreMessage(err));
+      if (!cachedFilesState) {
+        setErrorMsg(getFriendlyFirestoreMessage(err));
+      }
       try {
         handleFirestoreError(err, OperationType.LIST, 'files');
       } catch {
@@ -72,7 +85,7 @@ export function FilesPage({ onNavigate }: { onNavigate: (path: string) => void }
   }, []);
 
   useEffect(() => {
-    void loadInitial();
+    void loadInitial(cachedFilesState !== null);
   }, [loadInitial]);
 
   const handleLoadMore = async () => {
@@ -88,8 +101,11 @@ export function FilesPage({ onNavigate }: { onNavigate: (path: string) => void }
       const snap = await getDocs(q);
       const hasNext = snap.docs.length > PAGE_SIZE;
       const pageDocs = hasNext ? snap.docs.slice(0, PAGE_SIZE) : snap.docs;
-      setFiles((prev) => [...prev, ...pageDocs.map(mapFileDoc)]);
-      setLastDoc(pageDocs[pageDocs.length - 1] ?? null);
+      const nextFiles = [...files, ...pageDocs.map(mapFileDoc)];
+      const nextLastDoc = pageDocs[pageDocs.length - 1] ?? null;
+      cachedFilesState = { files: nextFiles, lastDoc: nextLastDoc, hasMore: hasNext };
+      setFiles(nextFiles);
+      setLastDoc(nextLastDoc);
       setHasMore(hasNext);
     } catch (err) {
       setErrorMsg(getFriendlyFirestoreMessage(err));
@@ -168,7 +184,7 @@ export function FilesPage({ onNavigate }: { onNavigate: (path: string) => void }
             <p className="mt-1.5 text-xs text-[#64748B]">{errorMsg}</p>
             <button
               type="button"
-              onClick={loadInitial}
+              onClick={() => void loadInitial(false)}
               className="mt-4 inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] transition-colors"
             >
               <RefreshCw className="w-4 h-4" aria-hidden="true" />
