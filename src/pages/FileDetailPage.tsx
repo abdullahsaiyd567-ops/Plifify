@@ -264,45 +264,43 @@ export function FileDetailPage({ fileId, onBack, onNavigate }: FileDetailPagePro
               )}
             </div>
 
-            <div className="bg-white rounded-2xl border border-[#E5EAF2] p-4 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-medium text-[#64748B]">Supported In</p>
-                <div className="mt-1.5 flex items-center gap-2.5">
-                  <PixelLabBadgeLogo size={28} />
-                  <span className="text-sm font-bold text-[#0F172A]">PixelLab</span>
+            <div className="bg-white rounded-2xl border border-[#E5EAF2] p-4 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-[#64748B]">Supported In</p>
+                  <div className="mt-1.5 flex items-center gap-2.5">
+                    <PixelLabBadgeLogo size={28} />
+                    <span className="text-sm font-bold text-[#0F172A]">PixelLab</span>
+                  </div>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="min-h-[44px] px-4 py-2 rounded-xl border border-[#E5EAF2] bg-[#F7F9FC] hover:bg-[#EFF6FF] text-xs font-semibold text-[#2563EB] flex items-center gap-2 transition-colors"
+                >
+                  <Share2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Share Link</span>
+                </button>
               </div>
 
               <button
                 type="button"
-                onClick={handleShare}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-[#E5EAF2] bg-[#F7F9FC] hover:bg-[#EFF6FF] text-xs font-semibold text-[#2563EB] flex items-center gap-2 transition-colors"
+                disabled={downloading}
+                onClick={handleDownload}
+                className="w-full min-h-[48px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.99] text-white text-sm font-semibold flex items-center justify-center gap-2.5 shadow-sm shadow-[#2563EB]/25 transition-all disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
               >
-                <Share2 className="w-4 h-4" aria-hidden="true" />
-                <span>Share Link</span>
+                {downloading ? (
+                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4" aria-hidden="true" />
+                )}
+                <span>{downloading ? 'Preparing Download...' : 'Download'}</span>
               </button>
             </div>
           </div>
         )}
       </div>
-
-      {file && !notFound && !errorMsg && (
-        <div className="shrink-0 bg-white border-t border-[#E5EAF2] px-4 py-3 pb-safe">
-          <button
-            type="button"
-            disabled={downloading}
-            onClick={handleDownload}
-            className="w-full min-h-[48px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.99] text-white text-sm font-semibold flex items-center justify-center gap-2.5 shadow-sm shadow-[#2563EB]/25 transition-all disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
-          >
-            {downloading ? (
-              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            ) : (
-              <Download className="w-4 h-4" aria-hidden="true" />
-            )}
-            <span>{downloading ? 'Preparing Download...' : 'Download PLP File'}</span>
-          </button>
-        </div>
-      )}
     </div>
   );
 }
