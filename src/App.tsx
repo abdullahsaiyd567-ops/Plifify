@@ -13,6 +13,7 @@ import { ConfigMissingScreen } from './components/ConfigMissingScreen';
 import { SplashScreen } from './components/SplashScreen';
 import { BottomNav, type MainTab } from './components/BottomNav';
 import { MandatoryWarningModal } from './components/MandatoryWarningModal';
+import { PWAInstallBanner } from './components/PWAInstallPrompt';
 import { AuthScreen } from './pages/AuthScreen';
 import { FilesPage } from './pages/FilesPage';
 import { FileDetailPage } from './pages/FileDetailPage';
@@ -166,11 +167,14 @@ function AppRouter() {
       )}
 
       {activeMainTab && (
-        <BottomNav
-          activeTab={activeMainTab}
-          onNavigate={navigate}
-          hidden={hasBlockingWarning}
-        />
+        <>
+          <PWAInstallBanner hidden={hasBlockingWarning} />
+          <BottomNav
+            activeTab={activeMainTab}
+            onNavigate={navigate}
+            hidden={hasBlockingWarning}
+          />
+        </>
       )}
 
       <MandatoryWarningModal

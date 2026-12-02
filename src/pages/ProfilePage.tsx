@@ -6,6 +6,7 @@ import { PRESET_AVATARS, getAvatarById } from '../data/avatars';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { PWAInstallProfileButton } from '../components/PWAInstallPrompt';
 
 export function ProfilePage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const { profile, firebaseUser, signOut } = useAuth();
@@ -194,6 +195,8 @@ export function ProfilePage({ onNavigate }: { onNavigate: (path: string) => void
             <ChevronRight className="w-4 h-4 text-[#2563EB] shrink-0" aria-hidden="true" />
           </button>
         )}
+
+        <PWAInstallProfileButton />
 
         {/* Avatar Picker */}
         <section className="bg-white rounded-2xl border border-[#E5EAF2] p-4 shadow-2xs">
