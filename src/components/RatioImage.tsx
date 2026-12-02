@@ -9,6 +9,7 @@ interface RatioImageProps {
   aspect?: Partial<AspectConfig> | null;
   className?: string;
   surfaceClassName?: string;
+  priority?: boolean;
 }
 
 const IMAGE_TIMEOUT_MS = 15000;
@@ -20,6 +21,7 @@ export function RatioImage({
   aspect,
   className = '',
   surfaceClassName = 'bg-[#F7F9FC]',
+  priority = false,
 }: RatioImageProps) {
   const safeAspect = normalizeAspect(aspect);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -105,7 +107,8 @@ export function RatioImage({
           src={src}
           alt={alt}
           referrerPolicy="no-referrer"
-          loading="eager"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
           onLoad={() => {
             if (src) loadedImageCache.add(src);
             setLoaded(true);

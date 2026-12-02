@@ -128,7 +128,7 @@ export function OfflineNoticeOverlay({
   onOnlineRestored,
   onContinueOffline,
 }: OfflineNoticeOverlayProps) {
-  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const { isInstalled, isIOS, install } = usePWAInstall();
   const [checking, setChecking] = useState(false);
   const [retryFeedback, setRetryFeedback] = useState<string | null>(null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
@@ -165,14 +165,10 @@ export function OfflineNoticeOverlay({
   };
 
   const handleDownloadApp = async () => {
-    if (isInstallable) {
-      const accepted = await install();
-      if (!accepted) {
-        setShowInstallGuide(true);
-      }
-      return;
+    const outcome = await install();
+    if (outcome === 'unavailable') {
+      setShowInstallGuide(true);
     }
-    setShowInstallGuide(true);
   };
 
   return (

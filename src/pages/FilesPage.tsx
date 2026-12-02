@@ -214,7 +214,7 @@ export function FilesPage({ onNavigate }: { onNavigate: (path: string) => void }
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 items-start">
-              {filteredFiles.map((file) => (
+              {filteredFiles.map((file, idx) => (
                 <button
                   key={file.id}
                   type="button"
@@ -225,6 +225,7 @@ export function FilesPage({ onNavigate }: { onNavigate: (path: string) => void }
                     src={file.previewImageUrl}
                     alt={file.title}
                     aspect={file.aspect}
+                    priority={idx < 4}
                     className="rounded-xl border border-[#E5EAF2]/80"
                   />
                   <div className="mt-2.5 px-0.5">

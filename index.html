@@ -18,7 +18,30 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <script>
+      window.__plififyInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__plififyInstallPrompt = e;
+        window.dispatchEvent(new CustomEvent('plifify:install-prompt-ready'));
+      });
+      window.addEventListener('appinstalled', function () {
+        window.__plififyInstallPrompt = null;
+        window.dispatchEvent(new CustomEvent('plifify:app-installed'));
+      });
+    </script>
   </head>
   <body class="bg-[#EEF2F7] text-[#0F172A] antialiased selection:bg-[#2563EB]/15 selection:text-[#2563EB]">
     <div id="root"></div>

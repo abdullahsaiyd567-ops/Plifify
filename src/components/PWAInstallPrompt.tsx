@@ -119,11 +119,10 @@ export function PWAInstallBanner({ hidden = false }: { hidden?: boolean }) {
   };
 
   const handleInstallClick = async () => {
-    if (isInstallable) {
-      await install();
-      return;
+    const outcome = await install();
+    if (outcome === 'unavailable') {
+      setShowGuide(true);
     }
-    setShowGuide(true);
   };
 
   return (
@@ -170,11 +169,10 @@ export function PWAInstallProfileButton() {
   }
 
   const handleClick = async () => {
-    if (isInstallable) {
-      await install();
-      return;
+    const outcome = await install();
+    if (outcome === 'unavailable') {
+      setShowGuide(true);
     }
-    setShowGuide(true);
   };
 
   return (

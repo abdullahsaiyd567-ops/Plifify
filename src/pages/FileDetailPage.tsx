@@ -231,6 +231,7 @@ export function FileDetailPage({ fileId, onBack, onNavigate }: FileDetailPagePro
                 src={file.previewImageUrl}
                 alt={file.title}
                 aspect={file.aspect}
+                priority
                 className="rounded-xl border border-[#E5EAF2]/70"
               />
             </div>

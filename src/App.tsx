@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
   firebaseConfigMissingFields,
@@ -16,12 +16,33 @@ import { MandatoryWarningModal } from './components/MandatoryWarningModal';
 import { PWAInstallBanner } from './components/PWAInstallPrompt';
 import { AuthScreen } from './pages/AuthScreen';
 import { FilesPage } from './pages/FilesPage';
-import { FileDetailPage } from './pages/FileDetailPage';
-import { CategoryPage } from './pages/CategoryPage';
-import { CategoryFilesPage } from './pages/CategoryFilesPage';
-import { MyDownloadsPage } from './pages/MyDownloadsPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { AdminPage } from './pages/admin/AdminPage';
+
+const FileDetailPage = lazy(() =>
+  import('./pages/FileDetailPage').then((m) => ({ default: m.FileDetailPage })),
+);
+const CategoryPage = lazy(() =>
+  import('./pages/CategoryPage').then((m) => ({ default: m.CategoryPage })),
+);
+const CategoryFilesPage = lazy(() =>
+  import('./pages/CategoryFilesPage').then((m) => ({ default: m.CategoryFilesPage })),
+);
+const MyDownloadsPage = lazy(() =>
+  import('./pages/MyDownloadsPage').then((m) => ({ default: m.MyDownloadsPage })),
+);
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+);
+const AdminPage = lazy(() =>
+  import('./pages/admin/AdminPage').then((m) => ({ default: m.AdminPage })),
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="flex-1 bg-[#F7F9FC] flex items-center justify-center p-6">
+      <div className="w-7 h-7 rounded-full border-[2.5px] border-[#DBEAFE] border-t-[#2563EB] animate-spin" />
+    </div>
+  );
+}
 
 type RouteMatch =
   | { name: 'files' }
@@ -108,7 +129,11 @@ function AppRouter() {
         </div>
       );
     }
-    return <AdminPage onNavigate={navigate} />;
+    return (
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <AdminPage onNavigate={navigate} />
+      </Suspense>
+    );
   }
 
   if (!firebaseUser) {
@@ -147,24 +172,26 @@ function AppRouter() {
 
   return (
     <>
-      {route.name === 'files' && <FilesPage onNavigate={navigate} />}
-      {route.name === 'category' && <CategoryPage onNavigate={navigate} />}
-      {route.name === 'categoryDetail' && (
-        <CategoryFilesPage
-          categoryId={route.id}
-          onBack={() => goBack('/category')}
-          onNavigate={navigate}
-        />
-      )}
-      {route.name === 'downloads' && <MyDownloadsPage onNavigate={navigate} />}
-      {route.name === 'profile' && <ProfilePage onNavigate={navigate} />}
-      {route.name === 'fileDetail' && (
-        <FileDetailPage
-          fileId={route.id}
-          onBack={() => goBack('/')}
-          onNavigate={navigate}
-        />
-      )}
+      <Suspense fallback={<RouteLoadingFallback />}>
+        {route.name === 'files' && <FilesPage onNavigate={navigate} />}
+        {route.name === 'category' && <CategoryPage onNavigate={navigate} />}
+        {route.name === 'categoryDetail' && (
+          <CategoryFilesPage
+            categoryId={route.id}
+            onBack={() => goBack('/category')}
+            onNavigate={navigate}
+          />
+        )}
+        {route.name === 'downloads' && <MyDownloadsPage onNavigate={navigate} />}
+        {route.name === 'profile' && <ProfilePage onNavigate={navigate} />}
+        {route.name === 'fileDetail' && (
+          <FileDetailPage
+            fileId={route.id}
+            onBack={() => goBack('/')}
+            onNavigate={navigate}
+          />
+        )}
+      </Suspense>
 
       {activeMainTab && (
         <>

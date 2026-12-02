@@ -6,7 +6,6 @@ import {
 } from 'firebase/auth';
 import {
   doc,
-  getDoc,
   onSnapshot,
   serverTimestamp,
   setDoc,
@@ -32,16 +31,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [profileReady, setProfileReady] = useState(false);
-  const [splashMinElapsed, setSplashMinElapsed] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setSplashMinElapsed(true);
-    }, 820);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     if (!auth) {
@@ -71,22 +62,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const activeUser = firebaseUser;
     const activeDb = db;
     let cancelled = false;
-    let unsubscribeDoc: (() => void) | null = null;
+    let creatingDoc = false;
+    let didUpdateLastLogin = false;
     const userPath = `users/${activeUser.uid}`;
     const userRef = doc(activeDb, 'users', activeUser.uid);
 
-    async function syncAndSubscribe() {
-      try {
-        setProfileError(null);
-        const snap = await getDoc(userRef);
+    setProfileError(null);
+
+    const unsubscribeDoc = onSnapshot(
+      userRef,
+      (docSnap) => {
         if (cancelled) return;
 
-        if (!snap.exists()) {
+        if (!docSnap.exists()) {
+          if (creatingDoc) return;
+          creatingDoc = true;
           const fallbackName =
             activeUser.displayName?.trim() ||
             activeUser.email?.split('@')[0] ||
             'Plifify Creator';
-          await setDoc(userRef, {
+          void setDoc(userRef, {
             uid: activeUser.uid,
             name: fallbackName.slice(0, 80),
             email: (activeUser.email || '').slice(0, 160),
@@ -95,65 +90,57 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             downloadCount: 0,
             createdAt: serverTimestamp(),
             lastLoginAt: serverTimestamp(),
-          });
-        } else {
-          await updateDoc(userRef, {
-            email: (activeUser.email || snap.data().email || '').slice(0, 160),
-            lastLoginAt: serverTimestamp(),
-          });
-        }
-
-        if (cancelled) return;
-
-        unsubscribeDoc = onSnapshot(
-          userRef,
-          (docSnap) => {
+          }).catch((err) => {
             if (cancelled) return;
-            if (docSnap.exists()) {
-              const data = docSnap.data();
-              setProfile({
-                uid: data.uid ?? activeUser.uid,
-                name: data.name ?? 'Creator',
-                email: data.email ?? activeUser.email ?? '',
-                avatarId: data.avatarId ?? DEFAULT_AVATAR_ID,
-                role: data.role === 'admin' ? 'admin' : 'user',
-                downloadCount: typeof data.downloadCount === 'number' ? data.downloadCount : 0,
-                createdAt: data.createdAt ?? null,
-                lastLoginAt: data.lastLoginAt ?? null,
-              });
-            }
-            setProfileReady(true);
-          },
-          (err) => {
-            if (cancelled) return;
-            setProfileError('Could not load your profile. Please retry.');
+            setProfileError('Could not initialize your account profile. Please retry.');
             setProfileReady(true);
             try {
-              handleFirestoreError(err, OperationType.GET, userPath);
+              handleFirestoreError(err, OperationType.WRITE, userPath);
             } catch {
               // Error logged with structured context; surfaced via UI retry state
             }
-          },
-        );
-      } catch (err) {
+          });
+          return;
+        }
+
+        const data = docSnap.data();
+        setProfile({
+          uid: data.uid ?? activeUser.uid,
+          name: data.name ?? 'Creator',
+          email: data.email ?? activeUser.email ?? '',
+          avatarId: data.avatarId ?? DEFAULT_AVATAR_ID,
+          role: data.role === 'admin' ? 'admin' : 'user',
+          downloadCount: typeof data.downloadCount === 'number' ? data.downloadCount : 0,
+          createdAt: data.createdAt ?? null,
+          lastLoginAt: data.lastLoginAt ?? null,
+        });
+        setProfileReady(true);
+
+        if (!didUpdateLastLogin) {
+          didUpdateLastLogin = true;
+          void updateDoc(userRef, {
+            email: (activeUser.email || data.email || '').slice(0, 160),
+            lastLoginAt: serverTimestamp(),
+          }).catch(() => {
+            // Background login timestamp update; non-blocking
+          });
+        }
+      },
+      (err) => {
         if (cancelled) return;
-        setProfileError('Could not initialize your account profile. Please retry.');
+        setProfileError('Could not load your profile. Please retry.');
         setProfileReady(true);
         try {
-          handleFirestoreError(err, OperationType.WRITE, userPath);
+          handleFirestoreError(err, OperationType.GET, userPath);
         } catch {
           // Error logged with structured context; surfaced via UI retry state
         }
-      }
-    }
-
-    void syncAndSubscribe();
+      },
+    );
 
     return () => {
       cancelled = true;
-      if (unsubscribeDoc) {
-        unsubscribeDoc();
-      }
+      unsubscribeDoc();
     };
   }, [firebaseUser, retryToken]);
 
@@ -166,7 +153,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await firebaseSignOut(auth);
   }, []);
 
-  const loading = !authReady || !profileReady || !splashMinElapsed;
+  const loading = !authReady || !profileReady;
 
   return (
     <AuthContext.Provider
