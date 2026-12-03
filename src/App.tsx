@@ -5,7 +5,9 @@ import {
   firebaseInitError,
   isFirebaseConfigured,
 } from './lib/firebase';
+import { PENDING_DESIGNER_JOIN_KEY } from './lib/designer';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { FavoritesProvider } from './context/FavoritesContext';
 import { ToastProvider } from './context/ToastContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { MobileFrame } from './components/MobileFrame';
@@ -32,6 +34,12 @@ const MyDownloadsPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })),
 );
+const DesignerStudioPage = lazy(() =>
+  import('./pages/DesignerStudioPage').then((m) => ({ default: m.DesignerStudioPage })),
+);
+const CreatorProfilePage = lazy(() =>
+  import('./pages/CreatorProfilePage').then((m) => ({ default: m.CreatorProfilePage })),
+);
 const AdminPage = lazy(() =>
   import('./pages/admin/AdminPage').then((m) => ({ default: m.AdminPage })),
 );
@@ -49,7 +57,10 @@ type RouteMatch =
   | { name: 'category' }
   | { name: 'categoryDetail'; id: string }
   | { name: 'downloads' }
+  | { name: 'saved' }
   | { name: 'profile' }
+  | { name: 'designer' }
+  | { name: 'creator'; uid: string }
   | { name: 'fileDetail'; id: string }
   | { name: 'admin' };
 
@@ -59,13 +70,18 @@ function matchRoute(pathname: string): RouteMatch {
   if (clean === '/adminplifify') return { name: 'admin' };
   if (clean === '/category') return { name: 'category' };
   if (clean === '/downloads') return { name: 'downloads' };
+  if (clean === '/saved') return { name: 'saved' };
   if (clean === '/profile') return { name: 'profile' };
+  if (clean === '/designer') return { name: 'designer' };
 
   const catMatch = clean.match(/^\/category\/([^/]+)$/);
   if (catMatch) return { name: 'categoryDetail', id: decodeURIComponent(catMatch[1]) };
 
   const fileMatch = clean.match(/^\/file\/([^/]+)$/);
   if (fileMatch) return { name: 'fileDetail', id: decodeURIComponent(fileMatch[1]) };
+
+  const creatorMatch = clean.match(/^\/creator\/([^/]+)$/);
+  if (creatorMatch) return { name: 'creator', uid: decodeURIComponent(creatorMatch[1]) };
 
   return { name: 'files' };
 }
@@ -102,6 +118,19 @@ function AppRouter() {
     },
     [navigate],
   );
+
+  // Redirect to Designer application automatically when user joined from AuthScreen designer CTA
+  useEffect(() => {
+    if (loading || !firebaseUser) return;
+    try {
+      if (window.localStorage.getItem(PENDING_DESIGNER_JOIN_KEY) === '1') {
+        window.localStorage.removeItem(PENDING_DESIGNER_JOIN_KEY);
+        navigate('/designer');
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }, [loading, firebaseUser, navigate]);
 
   const route = useMemo(() => matchRoute(pathname), [pathname]);
 
@@ -164,7 +193,7 @@ function AppRouter() {
       ? 'files'
       : route.name === 'category' || route.name === 'categoryDetail'
         ? 'category'
-        : route.name === 'downloads'
+        : route.name === 'downloads' || route.name === 'saved'
           ? 'downloads'
           : route.name === 'profile'
             ? 'profile'
@@ -182,8 +211,26 @@ function AppRouter() {
             onNavigate={navigate}
           />
         )}
-        {route.name === 'downloads' && <MyDownloadsPage onNavigate={navigate} />}
+        {route.name === 'downloads' && (
+          <MyDownloadsPage onNavigate={navigate} initialTab="downloads" />
+        )}
+        {route.name === 'saved' && (
+          <MyDownloadsPage onNavigate={navigate} initialTab="saved" />
+        )}
         {route.name === 'profile' && <ProfilePage onNavigate={navigate} />}
+        {route.name === 'designer' && (
+          <DesignerStudioPage
+            onBack={() => goBack('/profile')}
+            onNavigate={navigate}
+          />
+        )}
+        {route.name === 'creator' && (
+          <CreatorProfilePage
+            creatorUid={route.uid}
+            onBack={() => goBack('/')}
+            onNavigate={navigate}
+          />
+        )}
         {route.name === 'fileDetail' && (
           <FileDetailPage
             fileId={route.id}
@@ -224,7 +271,9 @@ export default function App() {
         ) : (
           <ToastProvider>
             <AuthProvider>
-              <AppRouter />
+              <FavoritesProvider>
+                <AppRouter />
+              </FavoritesProvider>
             </AuthProvider>
           </ToastProvider>
         )}

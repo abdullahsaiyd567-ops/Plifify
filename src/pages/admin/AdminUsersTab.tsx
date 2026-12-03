@@ -6,6 +6,7 @@ import { normalizeAspect } from '../../lib/aspect';
 import { DEFAULT_AVATAR_ID, getAvatarById } from '../../data/avatars';
 import type { UserDownload, UserProfile } from '../../types/models';
 import { RatioImage } from '../../components/RatioImage';
+import { VerifiedBadge } from '../../components/VerifiedBadge';
 
 export function AdminUsersTab() {
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -108,7 +109,12 @@ export function AdminUsersTab() {
             {avatar.render()}
           </div>
           <div className="flex-1 min-w-0">
-            <h2 className="text-sm font-bold text-[#0F172A] truncate">{selectedUser.name}</h2>
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-sm font-bold text-[#0F172A] truncate">{selectedUser.name}</h2>
+              {selectedUser.role === 'admin' && (
+                <VerifiedBadge variant="red-animated" size={15} showText />
+              )}
+            </div>
             <p className="text-xs text-[#64748B] truncate">{selectedUser.email}</p>
             <p className="text-[11px] font-medium text-[#2563EB] tabular-nums mt-0.5">
               {selectedUser.downloadCount} unique files downloaded
@@ -246,17 +252,13 @@ export function AdminUsersTab() {
                   {avatar.render()}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <p className="text-sm font-bold text-[#0F172A] truncate">{user.name}</p>
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${
-                        user.role === 'admin'
-                          ? 'bg-[#EFF6FF] text-[#2563EB]'
-                          : 'bg-[#F1F5F9] text-[#64748B]'
-                      }`}
-                    >
-                      {user.role}
-                    </span>
+                    {user.role === 'admin' ? (
+                      <VerifiedBadge variant="red-animated" size={14} showText />
+                    ) : (
+                      <span className="text-[11px] font-medium text-[#64748B]">· User</span>
+                    )}
                   </div>
                   <p className="text-xs text-[#64748B] truncate">{user.email}</p>
                   <p className="text-[11px] font-medium text-[#2563EB] tabular-nums mt-0.5">

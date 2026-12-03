@@ -2,13 +2,14 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   addDoc,
   collection,
-  deleteDoc,
   doc,
+  getDoc,
   getDocs,
   orderBy,
   query,
   serverTimestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import { Edit2, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
 import { db, getFriendlyFirestoreMessage, handleFirestoreError, OperationType } from '../../lib/firebase';
@@ -20,12 +21,19 @@ import {
   isValidHttpsUrl,
   normalizeAspect,
 } from '../../lib/aspect';
+import { ensureAdminCreatorProfile, mapFileDoc } from '../../lib/designer';
+import { DEFAULT_AVATAR_ID } from '../../data/avatars';
 import type { AspectConfig, AspectMode, Category, PlpFile } from '../../types/models';
 import { RatioImage } from '../../components/RatioImage';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { VerifiedBadge } from '../../components/VerifiedBadge';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 
+type SourceFilter = 'all' | 'official' | 'designer';
+
 export function AdminFilesTab() {
+  const { profile } = useAuth();
   const { showToast } = useToast();
 
   const [files, setFiles] = useState<PlpFile[]>([]);
@@ -35,6 +43,7 @@ export function AdminFilesTab() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingFile, setEditingFile] = useState<PlpFile | null>(null);
@@ -61,23 +70,7 @@ export function AdminFilesTab() {
         getDocs(query(collection(db, 'categories'), orderBy('name', 'asc'))),
       ]);
 
-      setFiles(
-        filesSnap.docs.map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            title: String(data.title ?? ''),
-            description: String(data.description ?? ''),
-            categoryId: String(data.categoryId ?? ''),
-            previewImageUrl: String(data.previewImageUrl ?? ''),
-            downloadUrl: String(data.downloadUrl ?? ''),
-            aspect: normalizeAspect(data.aspect),
-            downloadCount: typeof data.downloadCount === 'number' ? data.downloadCount : 0,
-            createdAt: data.createdAt ?? null,
-            updatedAt: data.updatedAt ?? null,
-          };
-        }),
-      );
+      setFiles(filesSnap.docs.map(mapFileDoc));
 
       const mappedCats = catsSnap.docs.map((d) => {
         const data = d.data();
@@ -189,7 +182,7 @@ export function AdminFilesTab() {
     setSubmitting(true);
     try {
       if (editingFile) {
-        await updateDoc(doc(db, 'files', editingFile.id), {
+        const updatePayload: Record<string, unknown> = {
           title: trimmedTitle,
           description: trimmedDesc.slice(0, 2000),
           categoryId,
@@ -197,9 +190,22 @@ export function AdminFilesTab() {
           downloadUrl: trimmedDownload,
           aspect: finalAspect,
           updatedAt: serverTimestamp(),
-        });
+        };
+        if (!editingFile.authorId && editingFile.postType === 'official' && profile) {
+          updatePayload.postType = 'official';
+          updatePayload.authorId = profile.uid;
+          updatePayload.authorName = profile.name.slice(0, 80) || 'Plifify Official';
+          updatePayload.authorAvatarId = profile.avatarId || DEFAULT_AVATAR_ID;
+          updatePayload.authorVerified = true;
+          updatePayload.authorRole = 'admin';
+          void ensureAdminCreatorProfile(profile);
+        }
+        await updateDoc(doc(db, 'files', editingFile.id), updatePayload);
         showToast('PLP file updated.', 'success');
       } else {
+        if (profile) {
+          void ensureAdminCreatorProfile(profile);
+        }
         await addDoc(collection(db, 'files'), {
           title: trimmedTitle,
           description: trimmedDesc.slice(0, 2000),
@@ -208,10 +214,16 @@ export function AdminFilesTab() {
           downloadUrl: trimmedDownload,
           aspect: finalAspect,
           downloadCount: 0,
+          postType: 'official',
+          authorId: profile?.uid ?? '',
+          authorName: profile?.name.slice(0, 80) || 'Plifify Official',
+          authorAvatarId: profile?.avatarId || DEFAULT_AVATAR_ID,
+          authorVerified: true,
+          authorRole: 'admin',
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
-        showToast('PLP file published.', 'success');
+        showToast('Official PLP file published.', 'success');
       }
       setFormOpen(false);
       await loadData();
@@ -235,7 +247,39 @@ export function AdminFilesTab() {
     if (!db || !deleteTarget || deleting) return;
     setDeleting(true);
     try {
-      await deleteDoc(doc(db, 'files', deleteTarget.id));
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'files', deleteTarget.id));
+
+      if (deleteTarget.postType === 'designer' && deleteTarget.authorId) {
+        const [designerPostSnap, designerProfileSnap] = await Promise.all([
+          getDoc(doc(db, 'designerPosts', deleteTarget.id)),
+          getDoc(doc(db, 'designerProfiles', deleteTarget.authorId)),
+        ]);
+
+        if (designerPostSnap.exists()) {
+          batch.update(designerPostSnap.ref, {
+            status: 'rejected',
+            reviewNote: 'Removed by admin',
+            publishedFileId: '',
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        if (designerProfileSnap.exists()) {
+          const currentPosts =
+            typeof designerProfileSnap.data().postCount === 'number'
+              ? designerProfileSnap.data().postCount
+              : 0;
+          if (currentPosts > 0) {
+            batch.update(designerProfileSnap.ref, {
+              postCount: currentPosts - 1,
+              updatedAt: serverTimestamp(),
+            });
+          }
+        }
+      }
+
+      await batch.commit();
       showToast('PLP file deleted.', 'success');
       setDeleteTarget(null);
       await loadData();
@@ -255,10 +299,14 @@ export function AdminFilesTab() {
     const q = searchQuery.trim().toLowerCase();
     return files.filter((file) => {
       const matchesCat = categoryFilter === 'all' || file.categoryId === categoryFilter;
-      const matchesQuery = !q || file.title.toLowerCase().includes(q);
-      return matchesCat && matchesQuery;
+      const matchesSource = sourceFilter === 'all' || file.postType === sourceFilter;
+      const matchesQuery =
+        !q ||
+        file.title.toLowerCase().includes(q) ||
+        file.authorName.toLowerCase().includes(q);
+      return matchesCat && matchesSource && matchesQuery;
     });
-  }, [files, searchQuery, categoryFilter]);
+  }, [files, searchQuery, categoryFilter, sourceFilter]);
 
   return (
     <div className="space-y-4">
@@ -505,8 +553,34 @@ export function AdminFilesTab() {
         </form>
       )}
 
-      {/* Search + Category Filter */}
-      <div className="grid grid-cols-1 gap-2">
+      {/* Search + Source + Category Filter */}
+      <div className="space-y-2">
+        <div className="grid grid-cols-3 gap-1.5 bg-white p-1 rounded-2xl border border-[#E5EAF2]">
+          {(
+            [
+              { id: 'all', label: 'All Posts' },
+              { id: 'official', label: 'Official' },
+              { id: 'designer', label: 'Designer' },
+            ] as { id: SourceFilter; label: string }[]
+          ).map((src) => {
+            const active = sourceFilter === src.id;
+            return (
+              <button
+                key={src.id}
+                type="button"
+                onClick={() => setSourceFilter(src.id)}
+                className={`min-h-[38px] rounded-xl text-xs font-semibold transition-colors ${
+                  active
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[#64748B] hover:text-[#0F172A]'
+                }`}
+              >
+                {src.label}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="relative">
           <Search
             className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -516,8 +590,8 @@ export function AdminFilesTab() {
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter files by title..."
-            aria-label="Filter files by title"
+            placeholder="Filter files by title or author..."
+            aria-label="Filter files by title or author"
             className="w-full min-h-[44px] pl-10 pr-3.5 rounded-xl border border-[#E5EAF2] bg-white text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
           />
         </div>
@@ -576,11 +650,22 @@ export function AdminFilesTab() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-[#0F172A] truncate">{file.title}</p>
+                <div className="flex items-center gap-1 text-[11px] font-medium text-[#475569] mt-0.5 truncate">
+                  <span className="truncate">{file.authorName}</span>
+                  {file.postType === 'official' ? (
+                    <VerifiedBadge variant="red-animated" size={12} />
+                  ) : file.authorVerified ? (
+                    <VerifiedBadge variant="blue" size={12} />
+                  ) : null}
+                  <span className="text-[#64748B]">
+                    · {file.postType === 'official' ? 'Official' : 'Designer'}
+                  </span>
+                </div>
                 <p className="text-xs text-[#64748B] truncate mt-0.5">
-                  {categoryNameMap[file.categoryId] ?? 'Uncategorized'} · {file.aspect.label}
-                </p>
-                <p className="text-[11px] font-medium text-[#2563EB] tabular-nums mt-0.5">
-                  {file.downloadCount.toLocaleString()} downloads
+                  {categoryNameMap[file.categoryId] ?? 'Uncategorized'} · {file.aspect.label} ·{' '}
+                  <span className="text-[#2563EB] font-semibold tabular-nums">
+                    {file.downloadCount.toLocaleString()} downloads
+                  </span>
                 </p>
               </div>
               <div className="flex items-center shrink-0">

@@ -7,9 +7,10 @@ import {
   signInWithPopup,
   updateProfile,
 } from 'firebase/auth';
-import { Mail, Lock, User as UserIcon, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, User as UserIcon, ArrowLeft, Eye, EyeOff, Palette, CheckCircle2 } from 'lucide-react';
 import { auth } from '../lib/firebase';
 import { getFriendlyAuthError } from '../lib/authErrors';
+import { PENDING_DESIGNER_JOIN_KEY } from '../lib/designer';
 import { PlififyLogo } from '../components/BrandMark';
 import { useToast } from '../context/ToastContext';
 
@@ -22,6 +23,13 @@ export function AuthScreen({ subtitle }: { subtitle?: string }) {
   const { showToast } = useToast();
   const [step, setStep] = useState<AuthStep>('choices');
   const [emailMode, setEmailMode] = useState<EmailMode>('signin');
+  const [joiningDesigner, setJoiningDesigner] = useState(() => {
+    try {
+      return window.localStorage.getItem(PENDING_DESIGNER_JOIN_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -35,6 +43,19 @@ export function AuthScreen({ subtitle }: { subtitle?: string }) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const anyBusy = googleLoading || emailLoading || resetLoading;
+
+  const setDesignerJoinIntent = (enabled: boolean) => {
+    setJoiningDesigner(enabled);
+    try {
+      if (enabled) {
+        window.localStorage.setItem(PENDING_DESIGNER_JOIN_KEY, '1');
+      } else {
+        window.localStorage.removeItem(PENDING_DESIGNER_JOIN_KEY);
+      }
+    } catch {
+      // Ignore storage error
+    }
+  };
 
   const handleGoogleLogin = async () => {
     if (!auth || anyBusy) return;
@@ -121,14 +142,39 @@ export function AuthScreen({ subtitle }: { subtitle?: string }) {
         <div className="flex flex-col items-center text-center mb-7">
           <PlififyLogo size={56} />
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#0F172A]">
-            {step === 'reset' ? 'Reset password' : 'Sign in to Plifify'}
+            {step === 'reset'
+              ? 'Reset password'
+              : joiningDesigner
+                ? 'Join Plifify as Designer'
+                : 'Sign in to Plifify'}
           </h1>
-          <p className="mt-1.5 text-sm text-[#64748B] max-w-[290px]">
-            {subtitle ?? 'Browse, preview, and download PixelLab PLP project files.'}
+          <p className="mt-1.5 text-sm text-[#64748B] max-w-[300px]">
+            {subtitle ??
+              (joiningDesigner
+                ? 'সাইন ইন বা অ্যাকাউন্ট তৈরি করলেই Designer রেজিস্ট্রেশন ফর্ম ওপেন হবে।'
+                : 'Browse, preview, and download PixelLab PLP project files.')}
           </p>
         </div>
 
         <div className="bg-white rounded-2xl border border-[#E5EAF2] p-5 shadow-xs">
+          {joiningDesigner && (
+            <div className="mb-4 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] px-3.5 py-2.5 flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2 text-xs text-[#1E40AF] leading-relaxed">
+                <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  Designer / Uploader মোড চালু আছে। সাইন ইন সম্পন্ন হলেই আপনার নাম ও মোবাইল নম্বর দিয়ে আবেদন করতে পারবেন।
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDesignerJoinIntent(false)}
+                className="text-[11px] font-semibold text-[#2563EB] hover:underline shrink-0"
+              >
+                বাতিল
+              </button>
+            </div>
+          )}
+
           {errorMsg && (
             <div
               role="alert"
@@ -183,6 +229,23 @@ export function AuthScreen({ subtitle }: { subtitle?: string }) {
                 <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Continue with Email</span>
               </button>
+
+              {!joiningDesigner && !subtitle && (
+                <div className="pt-2 border-t border-[#F1F5F9]">
+                  <button
+                    type="button"
+                    disabled={anyBusy}
+                    onClick={() => {
+                      setDesignerJoinIntent(true);
+                      setEmailMode('signup');
+                    }}
+                    className="w-full min-h-[44px] rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] text-xs font-bold px-4 flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Palette className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>PLP আপলোড করতে Designer হিসেবে জয়েন করুন</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

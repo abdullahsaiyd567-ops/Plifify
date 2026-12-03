@@ -1,21 +1,34 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Bell, Folder, FolderOpen, ShieldAlert, Users } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import {
+  ArrowLeft,
+  Bell,
+  Folder,
+  FolderOpen,
+  Palette,
+  ShieldAlert,
+  Users,
+} from 'lucide-react';
+import { db } from '../../lib/firebase';
 import { useAuth } from '../../context/AuthContext';
 import { AuthScreen } from '../AuthScreen';
+import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { AdminCategoriesTab } from './AdminCategoriesTab';
+import { AdminDesignersTab } from './AdminDesignersTab';
 import { AdminFilesTab } from './AdminFilesTab';
 import { AdminUsersTab } from './AdminUsersTab';
 import { AdminWarningsTab } from './AdminWarningsTab';
 
-type AdminSection = 'categories' | 'files' | 'users' | 'warnings';
+type AdminSection = 'files' | 'designers' | 'categories' | 'users' | 'warnings';
 
 const ADMIN_TABS: {
   id: AdminSection;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: 'categories', label: 'Categories', icon: Folder },
   { id: 'files', label: 'Files', icon: FolderOpen },
+  { id: 'designers', label: 'Designers', icon: Palette },
+  { id: 'categories', label: 'Categories', icon: Folder },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'warnings', label: 'Warnings', icon: Bell },
 ];
@@ -23,6 +36,34 @@ const ADMIN_TABS: {
 export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const { firebaseUser, profile } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminSection>('files');
+  const [pendingTotal, setPendingTotal] = useState(0);
+
+  const handleCountsChange = useCallback(
+    (counts: { pendingDesigners: number; pendingPosts: number }) => {
+      setPendingTotal(counts.pendingDesigners + counts.pendingPosts);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!db || profile?.role !== 'admin') return;
+    let cancelled = false;
+    Promise.all([
+      getDocs(query(collection(db, 'designerApplications'), where('status', '==', 'pending'))),
+      getDocs(query(collection(db, 'designerPosts'), where('status', '==', 'pending'))),
+    ])
+      .then(([appsSnap, postsSnap]) => {
+        if (!cancelled) {
+          setPendingTotal(appsSnap.size + postsSnap.size);
+        }
+      })
+      .catch(() => {
+        // Non-fatal badge count
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [profile?.role]);
 
   if (!firebaseUser) {
     return (
@@ -70,17 +111,21 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Back to App</span>
           </button>
-          <h1 className="text-sm font-bold text-[#0F172A] pr-2">Admin Panel</h1>
+          <div className="flex items-center gap-1.5 pr-2">
+            <VerifiedBadge variant="red-animated" size={16} />
+            <h1 className="text-sm font-bold text-[#0F172A]">Admin Panel</h1>
+          </div>
         </div>
 
         <div
           role="tablist"
           aria-label="Admin sections"
-          className="grid grid-cols-4 gap-1 px-3 pb-2.5"
+          className="flex items-center gap-1.5 px-3 pb-2.5 overflow-x-auto no-scrollbar"
         >
           {ADMIN_TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
+            const showCount = tab.id === 'designers' && pendingTotal > 0;
             return (
               <button
                 key={tab.id}
@@ -88,13 +133,26 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`min-h-[44px] rounded-xl px-1.5 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+                className={`relative min-h-[44px] min-w-[74px] flex-1 rounded-xl px-2 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors shrink-0 ${
                   active
                     ? 'bg-[#2563EB] text-white shadow-xs'
                     : 'bg-[#F7F9FC] text-[#64748B] hover:text-[#0F172A]'
                 }`}
               >
-                <Icon className="w-4 h-4" aria-hidden="true" />
+                <div className="relative">
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                  {showCount && (
+                    <span
+                      className={`absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center tabular-nums ${
+                        active
+                          ? 'bg-white text-[#2563EB]'
+                          : 'bg-[#DC2626] text-white'
+                      }`}
+                    >
+                      {pendingTotal > 9 ? '9+' : pendingTotal}
+                    </span>
+                  )}
+                </div>
                 <span className="whitespace-nowrap">{tab.label}</span>
               </button>
             );
@@ -105,6 +163,9 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
       <div className="flex-1 overflow-y-auto frame-scroll p-4 pb-8">
         {activeTab === 'categories' && <AdminCategoriesTab />}
         {activeTab === 'files' && <AdminFilesTab />}
+        {activeTab === 'designers' && (
+          <AdminDesignersTab onCountsChange={handleCountsChange} />
+        )}
         {activeTab === 'users' && <AdminUsersTab />}
         {activeTab === 'warnings' && <AdminWarningsTab />}
       </div>

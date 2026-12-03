@@ -12,29 +12,15 @@ import {
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
-import { ArrowLeft, Download, FolderOpen, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Download, FolderOpen, Heart, RefreshCw } from 'lucide-react';
 import { db, getFriendlyFirestoreMessage, handleFirestoreError, OperationType } from '../lib/firebase';
-import { normalizeAspect } from '../lib/aspect';
+import { mapFileDoc } from '../lib/designer';
 import type { PlpFile } from '../types/models';
 import { RatioImage } from '../components/RatioImage';
+import { VerifiedBadge } from '../components/VerifiedBadge';
+import { useFavorites } from '../context/FavoritesContext';
 
 const PAGE_SIZE = 12;
-
-function mapFileDoc(snap: QueryDocumentSnapshot<DocumentData>): PlpFile {
-  const data = snap.data();
-  return {
-    id: snap.id,
-    title: String(data.title ?? 'Untitled PLP'),
-    description: String(data.description ?? ''),
-    categoryId: String(data.categoryId ?? ''),
-    previewImageUrl: String(data.previewImageUrl ?? ''),
-    downloadUrl: String(data.downloadUrl ?? ''),
-    aspect: normalizeAspect(data.aspect),
-    downloadCount: typeof data.downloadCount === 'number' ? data.downloadCount : 0,
-    createdAt: data.createdAt ?? null,
-    updatedAt: data.updatedAt ?? null,
-  };
-}
 
 interface CategoryFilesPageProps {
   categoryId: string;
@@ -43,6 +29,7 @@ interface CategoryFilesPageProps {
 }
 
 export function CategoryFilesPage({ categoryId, onBack, onNavigate }: CategoryFilesPageProps) {
+  const { isFavorite, toggleFavorite } = useFavorites();
   const [categoryName, setCategoryName] = useState<string>('Category');
   const [files, setFiles] = useState<PlpFile[]>([]);
   const [lastDoc, setLastDoc] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
@@ -202,30 +189,63 @@ export function CategoryFilesPage({ categoryId, onBack, onNavigate }: CategoryFi
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 items-start">
-              {files.map((file) => (
-                <button
-                  key={file.id}
-                  type="button"
-                  onClick={() => onNavigate(`/file/${file.id}`)}
-                  className="text-left bg-white rounded-2xl border border-[#E5EAF2] p-2.5 shadow-2xs hover:border-[#BFDBFE] active:scale-[0.985] transition-all focus-visible:outline-2 focus-visible:outline-[#2563EB]"
-                >
-                  <RatioImage
-                    src={file.previewImageUrl}
-                    alt={file.title}
-                    aspect={file.aspect}
-                    className="rounded-xl border border-[#E5EAF2]/80"
-                  />
-                  <div className="mt-2.5 px-0.5">
-                    <h2 className="text-[13px] font-semibold text-[#0F172A] leading-snug line-clamp-2 min-h-[2.4em]">
-                      {file.title}
-                    </h2>
-                    <div className="mt-1.5 flex items-center gap-1 text-[11px] text-[#64748B] tabular-nums">
-                      <Download className="w-3 h-3 shrink-0 text-[#2563EB]" aria-hidden="true" />
-                      <span>{file.downloadCount.toLocaleString()}</span>
-                    </div>
+              {files.map((file) => {
+                const saved = isFavorite(file.id);
+                const isAdminAuthor = file.postType === 'official' || file.authorRole === 'admin';
+                return (
+                  <div
+                    key={file.id}
+                    className="relative bg-white rounded-2xl border border-[#E5EAF2] p-2.5 shadow-2xs hover:border-[#BFDBFE] transition-all"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(`/file/${file.id}`)}
+                      className="w-full text-left active:scale-[0.985] transition-transform focus-visible:outline-2 focus-visible:outline-[#2563EB] rounded-xl"
+                    >
+                      <RatioImage
+                        src={file.previewImageUrl}
+                        alt={file.title}
+                        aspect={file.aspect}
+                        className="rounded-xl border border-[#E5EAF2]/80"
+                      />
+                      <div className="mt-2.5 px-0.5">
+                        <h2 className="text-[13px] font-semibold text-[#0F172A] leading-snug line-clamp-2 min-h-[2.4em]">
+                          {file.title}
+                        </h2>
+                        <div className="mt-1 flex items-center gap-1 min-w-0">
+                          <span className="text-[11px] font-medium text-[#475569] truncate">
+                            {file.authorName}
+                          </span>
+                          {isAdminAuthor ? (
+                            <VerifiedBadge variant="red-animated" size={13} />
+                          ) : file.authorVerified ? (
+                            <VerifiedBadge variant="blue" size={13} />
+                          ) : null}
+                        </div>
+                        <div className="mt-1 flex items-center gap-1 text-[11px] text-[#64748B] tabular-nums">
+                          <Download className="w-3 h-3 shrink-0 text-[#2563EB]" aria-hidden="true" />
+                          <span>{file.downloadCount.toLocaleString()}</span>
+                        </div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void toggleFavorite(file);
+                      }}
+                      aria-label={saved ? `Remove ${file.title} from saved` : `Save ${file.title}`}
+                      className={`absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm border ${
+                        saved
+                          ? 'bg-[#FEF2F2]/95 border-[#FECACA] text-[#DC2626]'
+                          : 'bg-white/90 border-[#E5EAF2] text-[#64748B]'
+                      }`}
+                    >
+                      <Heart className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
+                    </button>
                   </div>
-                </button>
-              ))}
+                );
+              })}
             </div>
 
             {hasMore && (

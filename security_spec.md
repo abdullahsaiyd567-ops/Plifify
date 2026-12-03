@@ -3,22 +3,24 @@
 ## 1. Data Invariants
 1. A user document (`users/{uid}`) can only be created by the matching `request.auth.uid` with `role == 'user'` and `downloadCount == 0`. Users can never assign or escalate their own `role`.
 2. Users can read and update only their own `users/{uid}` document (excluding `role`, `uid`, `createdAt`). Admins (`users/{auth.uid}.role == 'admin'`) can read all user profiles and download logs.
-3. Categories (`categories/{categoryId}`) and PLP files (`files/{fileId}`) are readable only by authenticated users (`isSignedIn()`), and writable only by admins, except signed-in users may atomically increment `files/{fileId}.downloadCount` by exactly `+1` with no other fields modified.
-4. All URLs (`previewImageUrl`, `downloadUrl`, and non-empty `iconUrl`) must strictly start with `https://`.
-5. `users/{uid}/downloads/{fileId}` and `users/{uid}/warningAcks/{warningId}` can be written only by `uid == request.auth.uid` and must reference an existing `files/{fileId}` or `warnings/{warningId}` document.
-6. Warnings (`warnings/{warningId}`) can only be read by users when `target == 'all'` or `targetUid == request.auth.uid` (or by admins), and can only be written by admins.
-7. Every `createdAt` and `updatedAt` timestamp must match `request.time`, and `createdAt` is immutable on updates.
+3. Published PLP files (`files/{fileId}`) and categories (`categories/{categoryId}`) are readable only by authenticated users (`isSignedIn()`), and writable only by admins (except signed-in users may atomically increment `files/{fileId}.downloadCount` by `+1`, and an approved designer may delete their own `postType == 'designer'` file).
+4. `users/{uid}/favorites/{fileId}`, `users/{uid}/downloads/{fileId}`, and `users/{uid}/warningAcks/{warningId}` can be written only by `uid == request.auth.uid` and must reference an existing parent document.
+5. **PII Isolation**: Designer registration PII (`mobileNumber`, `email`) is stored strictly in `designerApplications/{uid}` where `get` is restricted to `request.auth.uid == uid || isAdmin()` and `list` is restricted solely to `isAdmin()`.
+6. **Public Designer Profiles**: `designerProfiles/{uid}` exposes zero PII (`name`, `avatarId`, `socialUrl`, `bio`, `status`, `blueVerified`, `isAdminBadge`, `followerCount`, `postCount`, `profileViewCount`, `totalDownloads`). Users can never set `status == 'approved'`, `blueVerified == true`, or `isAdminBadge == true`.
+7. **Designer Post Moderation**: Approved designers (`designerProfiles/{uid}.status == 'approved'`) may submit posts to `designerPosts/{postId}` strictly with `status == 'pending'`. Only admins can approve (publishing to `files/{postId}`) or reject submissions. Unapproved designer posts cannot be listed or read by other users.
+8. **Follower & View Analytics Privacy**: `designerProfiles/{uid}/profileViews` and `designerProfiles/{uid}/fileDownloads` can be listed strictly by the designer (`request.auth.uid == uid`) or an admin (`isAdmin()`). Signed-in users can only record their own `viewerUid == request.auth.uid` or `downloaderUid == request.auth.uid`.
+9. Every `createdAt`, `updatedAt`, `followedAt`, `viewedAt`, `savedAt`, and `downloadedAt` timestamp must match `request.time`, and `createdAt` is immutable on updates.
 
 ## 2. Adversarial "Dirty Dozen" Payloads (Expected: PERMISSION_DENIED)
-1. **Self-Admin Escalation on Create**: Creating `/users/u1` with `{ role: "admin", ... }` -> Denied (`incoming().role == 'user'`).
-2. **Self-Admin Escalation on Update**: Updating `/users/u1` with `{ role: "admin" }` -> Denied (`incoming().role == existing().role`).
-3. **Cross-User Profile Read**: User `u1` reading `/users/u2` -> Denied (`request.auth.uid == uid || isAdmin()`).
-4. **Shadow Field Injection on User**: Updating `/users/u1` with `{ isSuper: true }` -> Denied (`hasOnly(...)`).
-5. **Download Count Tampering on File**: Non-admin updating `/files/f1` with `{ downloadCount: 9999 }` or `-1` -> Denied (`downloadCount == existing().downloadCount + 1`).
-6. **File Metadata Tampering by Non-Admin**: Non-admin updating `/files/f1` with `{ downloadUrl: "https://evil.test/a.plp", downloadCount: existing + 1 }` -> Denied (`affectedKeys().hasOnly(['downloadCount'])`).
-7. **Orphaned File Creation by Admin**: Creating `/files/f1` with non-existent `categoryId: "missing"` -> Denied (`exists(/categories/...)`).
-8. **Non-HTTPS URL Injection**: Creating `/files/f1` with `downloadUrl: "javascript:alert(1)"` or `"http://..."` -> Denied (`isHttpsUrl`).
-9. **Targeted Warning Scraping**: User `u1` reading `/warnings/w_for_u2` where `target: "user", targetUid: "u2"` -> Denied (`target == 'all' || targetUid == request.auth.uid`).
-10. **Forged Warning Creation**: Non-admin creating `/warnings/w1` -> Denied (`isAdmin()`).
-11. **Oversized Document ID Poisoning**: Accessing `/files/<1500_char_id>` -> Denied (`isValidId`).
-12. **Client Timestamp Backdating**: Creating `/users/u1` with `createdAt: 2020-01-01` -> Denied (`createdAt == request.time`).
+1. **Self-Admin Escalation**: Creating or updating `/users/u1` with `{ role: "admin" }` -> Denied.
+2. **Designer Mobile Number Scraping**: User `u2` reading or listing `/designerApplications/u1` -> Denied (`request.auth.uid == uid || isAdmin()`).
+3. **Self-Approval as Designer**: User `u1` creating `/designerProfiles/u1` or `/designerApplications/u1` with `{ status: "approved" }` -> Denied.
+4. **Self-Verification Spoofing**: Designer `u1` updating `/designerProfiles/u1` with `{ blueVerified: true }` or `{ isAdminBadge: true }` -> Denied.
+5. **Unapproved Designer Post Bypass**: Unapproved user `u1` creating `/designerPosts/p1` -> Denied (`get(/designerProfiles/u1).data.status == 'approved'`).
+6. **Direct Publish Bypass**: Non-admin creating `/files/f1` directly without admin approval -> Denied (`isAdmin()`).
+7. **Unapproved Submission Scraping**: User `u2` reading or listing `/designerPosts/p1` belonging to `u1` -> Denied (`authorId == request.auth.uid || isAdmin()`).
+8. **Fake Follower Inflation**: User `u2` updating `/designerProfiles/u1` `{ followerCount: 9999 }` without atomic `followers/u2` write -> Denied (`existsAfter` + `+1/-1`).
+9. **Viewer Log Spoofing**: User `u2` reading `/designerProfiles/u1/profileViews` list -> Denied (`request.auth.uid == uid || isAdmin()`).
+10. **Download Log Forgery**: User `u2` writing `/designerProfiles/u1/fileDownloads/x` with `downloaderUid: "u3"` -> Denied (`downloaderUid == request.auth.uid`).
+11. **Non-HTTPS URL Injection**: Creating `/designerApplications/u1` or `/designerPosts/p1` with `socialUrl: "javascript:alert(1)"` -> Denied (`isOptionalHttpsUrl`).
+12. **Client Timestamp Backdating & ID Poisoning**: Using `/users/u1/favorites/<1500_char_id>` or `savedAt: 2020-01-01` -> Denied (`isValidId` and `request.time`).

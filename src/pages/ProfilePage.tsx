@@ -1,23 +1,47 @@
-import React, { useState } from 'react';
-import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { Check, Edit3, LogOut, ShieldCheck, ChevronRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { Check, Edit3, LogOut, ShieldCheck, ChevronRight, Palette, Heart } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { mapDesignerProfile } from '../lib/designer';
 import { PRESET_AVATARS, getAvatarById } from '../data/avatars';
+import type { DesignerProfile } from '../types/models';
 import { useAuth } from '../context/AuthContext';
+import { useFavorites } from '../context/FavoritesContext';
 import { useToast } from '../context/ToastContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PWAInstallProfileButton } from '../components/PWAInstallPrompt';
+import { VerifiedBadge } from '../components/VerifiedBadge';
 
 export function ProfilePage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const { profile, firebaseUser, signOut } = useAuth();
+  const { favorites } = useFavorites();
   const { showToast } = useToast();
 
+  const [designerProfile, setDesignerProfile] = useState<DesignerProfile | null>(null);
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(profile?.name ?? '');
   const [savingName, setSavingName] = useState(false);
   const [savingAvatarId, setSavingAvatarId] = useState<string | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  useEffect(() => {
+    if (!db || !firebaseUser) return;
+    const unsub = onSnapshot(
+      doc(db, 'designerProfiles', firebaseUser.uid),
+      (snap) => {
+        if (snap.exists()) {
+          setDesignerProfile(mapDesignerProfile(snap.id, snap.data()));
+        } else {
+          setDesignerProfile(null);
+        }
+      },
+      () => {
+        setDesignerProfile(null);
+      },
+    );
+    return () => unsub();
+  }, [firebaseUser]);
 
   if (!profile || !firebaseUser) return null;
 
@@ -87,6 +111,14 @@ export function ProfilePage({ onNavigate }: { onNavigate: (path: string) => void
     }
   };
 
+  const designerStatusText = !designerProfile
+    ? 'Join as a Designer & upload .plp files'
+    : designerProfile.status === 'approved'
+      ? `Designer Studio · ${designerProfile.postCount} posts · ${designerProfile.followerCount} followers`
+      : designerProfile.status === 'pending'
+        ? 'Designer application pending Admin approval'
+        : 'Designer application rejected — tap to edit';
+
   return (
     <div className="flex-1 overflow-y-auto frame-scroll bg-[#F7F9FC] pb-6">
       <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#E5EAF2] px-4 py-3.5 pt-safe">
@@ -101,22 +133,18 @@ export function ProfilePage({ onNavigate }: { onNavigate: (path: string) => void
               {currentAvatar.render()}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <h2 className="text-base font-bold text-[#0F172A] truncate">{profile.name}</h2>
-                <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wide shrink-0 ${
-                    profile.role === 'admin'
-                      ? 'bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE]'
-                      : 'bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]'
-                  }`}
-                >
-                  {profile.role}
-                </span>
+                {profile.role === 'admin' ? (
+                  <VerifiedBadge variant="red-animated" size={18} showText />
+                ) : designerProfile?.status === 'approved' && designerProfile.blueVerified ? (
+                  <VerifiedBadge variant="blue" size={17} showText />
+                ) : null}
               </div>
               <p className="text-xs text-[#64748B] truncate mt-0.5">{profile.email}</p>
               <p className="text-xs text-[#64748B] mt-1 tabular-nums">
                 {profile.downloadCount} unique {profile.downloadCount === 1 ? 'file' : 'files'}{' '}
-                downloaded
+                downloaded · {favorites.length} saved
               </p>
             </div>
           </div>
@@ -181,20 +209,72 @@ export function ProfilePage({ onNavigate }: { onNavigate: (path: string) => void
           <button
             type="button"
             onClick={() => onNavigate('/adminplifify')}
-            className="w-full min-h-[56px] bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#2563EB]"
+            className="w-full min-h-[56px] bg-[#FEF2F2] hover:bg-[#FEE2E2] border border-[#FECACA] rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#DC2626]"
           >
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <p className="text-sm font-bold text-[#0F172A]">Admin Panel</p>
-                <p className="text-xs text-[#1E40AF]">Manage files, categories, users &amp; notices</p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-sm font-bold text-[#0F172A]">Admin Panel</p>
+                  <VerifiedBadge variant="red-animated" size={14} />
+                </div>
+                <p className="text-xs text-[#991B1B]">
+                  Manage files, designers, approvals &amp; notices
+                </p>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4 text-[#2563EB] shrink-0" aria-hidden="true" />
+            <ChevronRight className="w-4 h-4 text-[#DC2626] shrink-0" aria-hidden="true" />
           </button>
         )}
+
+        {/* Designer / Uploader Entry */}
+        <button
+          type="button"
+          onClick={() => onNavigate('/designer')}
+          className="w-full min-h-[56px] bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#2563EB]"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0">
+              <Palette className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <p className="text-sm font-bold text-[#0F172A]">
+                  {designerProfile?.status === 'approved'
+                    ? 'Designer Studio'
+                    : 'Designer / Uploader'}
+                </p>
+                {designerProfile?.status === 'approved' && designerProfile.blueVerified && (
+                  <VerifiedBadge variant="blue" size={14} />
+                )}
+              </div>
+              <p className="text-xs text-[#1E40AF] truncate">{designerStatusText}</p>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[#2563EB] shrink-0" aria-hidden="true" />
+        </button>
+
+        {/* Saved Favorites Shortcut */}
+        <button
+          type="button"
+          onClick={() => onNavigate('/saved')}
+          className="w-full min-h-[54px] bg-white hover:bg-[#F8FAFC] border border-[#E5EAF2] rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#2563EB]"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
+              <Heart className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#0F172A]">Saved / Favorites</p>
+              <p className="text-xs text-[#64748B] tabular-nums">
+                {favorites.length} bookmarked PLP {favorites.length === 1 ? 'template' : 'templates'}
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" aria-hidden="true" />
+        </button>
 
         <PWAInstallProfileButton />
 

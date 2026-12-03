@@ -94,6 +94,38 @@
         "times"
       ]
     },
+    "UserFavorite": {
+      "title": "UserFavorite",
+      "description": "User's bookmarked/saved PLP template entry",
+      "type": "object",
+      "properties": {
+        "fileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "previewImageUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "pattern": "^https://.+"
+        },
+        "aspect": {
+          "type": "object"
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["fileId", "title", "previewImageUrl", "aspect", "savedAt"]
+    },
     "WarningAck": {
       "title": "WarningAck",
       "description": "Record of a user acknowledging a mandatory timed warning",
@@ -139,7 +171,7 @@
     },
     "PlpFile": {
       "title": "PlpFile",
-      "description": "PixelLab PLP project file entry",
+      "description": "Published PixelLab PLP project file entry (Official or Approved Designer Post)",
       "type": "object",
       "properties": {
         "title": {
@@ -175,6 +207,29 @@
         "downloadCount": {
           "type": "integer"
         },
+        "postType": {
+          "type": "string",
+          "enum": ["official", "designer"]
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "authorAvatarId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "authorVerified": {
+          "type": "boolean"
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["admin", "designer"]
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -192,6 +247,357 @@
         "downloadUrl",
         "aspect",
         "downloadCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DesignerApplication": {
+      "title": "DesignerApplication",
+      "description": "Private designer/uploader application record including mobile number for admin approval",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "mobileNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 25
+        },
+        "socialUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "avatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "reviewNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "mobileNumber",
+        "socialUrl",
+        "bio",
+        "avatarId",
+        "status",
+        "reviewNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DesignerProfile": {
+      "title": "DesignerProfile",
+      "description": "Public designer/creator profile (isolated from PII like email and mobile number)",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "avatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "socialUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "blueVerified": {
+          "type": "boolean"
+        },
+        "isAdminBadge": {
+          "type": "boolean"
+        },
+        "followerCount": {
+          "type": "integer"
+        },
+        "postCount": {
+          "type": "integer"
+        },
+        "profileViewCount": {
+          "type": "integer"
+        },
+        "totalDownloads": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "avatarId",
+        "socialUrl",
+        "bio",
+        "status",
+        "blueVerified",
+        "isAdminBadge",
+        "followerCount",
+        "postCount",
+        "profileViewCount",
+        "totalDownloads",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DesignerFollower": {
+      "title": "DesignerFollower",
+      "description": "Follower relationship record under a designer profile",
+      "type": "object",
+      "properties": {
+        "followerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "followerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "followerAvatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "followedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["followerUid", "followerName", "followerAvatarId", "followedAt"]
+    },
+    "DesignerProfileView": {
+      "title": "DesignerProfileView",
+      "description": "Record of a signed-in user viewing a designer profile",
+      "type": "object",
+      "properties": {
+        "viewerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "viewerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "viewerAvatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "viewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "viewCount": {
+          "type": "integer"
+        }
+      },
+      "required": ["viewerUid", "viewerName", "viewerAvatarId", "viewedAt", "viewCount"]
+    },
+    "DesignerFileDownload": {
+      "title": "DesignerFileDownload",
+      "description": "Download analytics log showing which user downloaded a designer's file and how many times",
+      "type": "object",
+      "properties": {
+        "fileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "previewImageUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "pattern": "^https://.+"
+        },
+        "downloaderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "downloaderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "downloaderAvatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "times": {
+          "type": "integer"
+        },
+        "downloadedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "fileId",
+        "fileTitle",
+        "previewImageUrl",
+        "downloaderUid",
+        "downloaderName",
+        "downloaderAvatarId",
+        "times",
+        "downloadedAt"
+      ]
+    },
+    "DesignerPost": {
+      "title": "DesignerPost",
+      "description": "Designer PLP submission awaiting admin review or previously reviewed",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorAvatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "previewImageUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "pattern": "^https://.+"
+        },
+        "downloadUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "pattern": "^https://.+"
+        },
+        "aspect": {
+          "type": "object"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "reviewNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "publishedFileId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorAvatarId",
+        "title",
+        "description",
+        "categoryId",
+        "previewImageUrl",
+        "downloadUrl",
+        "aspect",
+        "status",
+        "reviewNote",
+        "publishedFileId",
         "createdAt",
         "updatedAt"
       ]
@@ -256,6 +662,10 @@
       "schema": { "$ref": "#/entities/UserDownload" },
       "description": "User's unique PLP file download history"
     },
+    "/users/{uid}/favorites/{fileId}": {
+      "schema": { "$ref": "#/entities/UserFavorite" },
+      "description": "User's bookmarked/saved PLP templates"
+    },
     "/users/{uid}/warningAcks/{warningId}": {
       "schema": { "$ref": "#/entities/WarningAck" },
       "description": "User's acknowledged mandatory warnings"
@@ -266,7 +676,31 @@
     },
     "/files/{fileId}": {
       "schema": { "$ref": "#/entities/PlpFile" },
-      "description": "Admin-managed PixelLab PLP project files"
+      "description": "Published PixelLab PLP project files (Official and Approved Designer posts)"
+    },
+    "/designerApplications/{uid}": {
+      "schema": { "$ref": "#/entities/DesignerApplication" },
+      "description": "Private designer/uploader registration records with PII (mobile number, email) readable only by owner & admin"
+    },
+    "/designerProfiles/{uid}": {
+      "schema": { "$ref": "#/entities/DesignerProfile" },
+      "description": "Public designer/creator profiles without PII, displaying follower count, posts, and verification badges"
+    },
+    "/designerProfiles/{uid}/followers/{followerUid}": {
+      "schema": { "$ref": "#/entities/DesignerFollower" },
+      "description": "Followers of a designer profile"
+    },
+    "/designerProfiles/{uid}/profileViews/{viewerUid}": {
+      "schema": { "$ref": "#/entities/DesignerProfileView" },
+      "description": "Profile viewer log visible to the designer and admin"
+    },
+    "/designerProfiles/{uid}/fileDownloads/{entryId}": {
+      "schema": { "$ref": "#/entities/DesignerFileDownload" },
+      "description": "Per-user download analytics for a designer's published PLP files"
+    },
+    "/designerPosts/{postId}": {
+      "schema": { "$ref": "#/entities/DesignerPost" },
+      "description": "Designer PLP submissions pending admin review or moderated"
     },
     "/warnings/{warningId}": {
       "schema": { "$ref": "#/entities/Warning" },
