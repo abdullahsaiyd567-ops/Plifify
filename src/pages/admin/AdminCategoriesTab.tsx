@@ -281,12 +281,9 @@ export function AdminCategoriesTab() {
           <p className="mt-1 text-xs text-[#64748B]">Add your first category before uploading PLP files.</p>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="bg-white rounded-2xl border border-[#E5EAF2] divide-y divide-[#F1F5F9] overflow-hidden animate-fade-in">
           {categories.map((cat) => (
-            <div
-              key={cat.id}
-              className="bg-white rounded-2xl border border-[#E5EAF2] px-3.5 py-2.5 flex items-center gap-3"
-            >
+            <div key={cat.id} className="px-3.5 py-2.5 flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] border border-[#DBEAFE] flex items-center justify-center overflow-hidden shrink-0">
                 {cat.iconUrl ? (
                   <img
@@ -307,7 +304,7 @@ export function AdminCategoriesTab() {
                 type="button"
                 onClick={() => openEdit(cat)}
                 aria-label={`Edit ${cat.name}`}
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#475569] hover:bg-[#F7F9FC] hover:text-[#2563EB]"
+                className="min-w-[38px] min-h-[38px] rounded-xl flex items-center justify-center text-[#475569] hover:bg-[#F7F9FC] hover:text-[#2563EB]"
               >
                 <Edit2 className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -315,7 +312,7 @@ export function AdminCategoriesTab() {
                 type="button"
                 onClick={() => requestDelete(cat)}
                 aria-label={`Delete ${cat.name}`}
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#DC2626] hover:bg-[#FEF2F2]"
+                className="min-w-[38px] min-h-[38px] rounded-xl flex items-center justify-center text-[#DC2626] hover:bg-[#FEF2F2]"
               >
                 <Trash2 className="w-4 h-4" aria-hidden="true" />
               </button>

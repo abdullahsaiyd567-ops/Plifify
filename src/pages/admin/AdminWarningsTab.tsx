@@ -398,62 +398,59 @@ export function AdminWarningsTab() {
             <p className="text-sm font-semibold text-[#0F172A]">No warnings sent yet</p>
           </div>
         ) : (
-          warnings.map((w) => {
-            const targetUser = w.targetUid ? userLookup[w.targetUid] : null;
-            const recipientLabel =
-              w.target === 'all'
-                ? 'All Users'
-                : targetUser
-                  ? `${targetUser.name} (${targetUser.email})`
-                  : w.targetUid || 'Specific User';
-            return (
-              <div
-                key={w.id}
-                className="bg-white rounded-2xl border border-[#E5EAF2] p-3.5 space-y-2.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h4 className="text-sm font-bold text-[#0F172A] leading-snug">{w.title}</h4>
-                    <p className="text-xs text-[#64748B] mt-0.5 truncate">
-                      To: {recipientLabel} · {w.lockSeconds}s lock
-                    </p>
+          <div className="bg-white rounded-2xl border border-[#E5EAF2] divide-y divide-[#F1F5F9] overflow-hidden animate-fade-in">
+            {warnings.map((w) => {
+              const targetUser = w.targetUid ? userLookup[w.targetUid] : null;
+              const recipientLabel =
+                w.target === 'all'
+                  ? 'All Users'
+                  : targetUser
+                    ? `${targetUser.name} (${targetUser.email})`
+                    : w.targetUid || 'Specific User';
+              return (
+                <div key={w.id} className="p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-bold text-[#0F172A] leading-snug">{w.title}</h4>
+                      <p className="text-xs text-[#64748B] mt-0.5 truncate">
+                        To: {recipientLabel} · {w.lockSeconds}s lock
+                      </p>
+                    </div>
+                    <span
+                      className={`text-[11px] font-bold shrink-0 ${
+                        w.active ? 'text-[#15803D]' : 'text-[#64748B]'
+                      }`}
+                    >
+                      {w.active ? '● Active' : 'Inactive'}
+                    </span>
                   </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0 ${
-                      w.active
-                        ? 'bg-[#DCFCE7] text-[#166534]'
-                        : 'bg-[#F1F5F9] text-[#64748B]'
-                    }`}
-                  >
-                    {w.active ? 'Active' : 'Inactive'}
-                  </span>
-                </div>
 
-                <p className="text-xs text-[#475569] leading-relaxed line-clamp-3">{w.message}</p>
+                  <p className="text-xs text-[#475569] leading-relaxed line-clamp-3">{w.message}</p>
 
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    disabled={togglingId === w.id}
-                    onClick={() => handleToggleActive(w)}
-                    className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#E5EAF2] bg-[#F7F9FC] hover:bg-[#EFF6FF] text-xs font-semibold text-[#0F172A] flex items-center justify-center gap-1.5 disabled:opacity-60"
-                  >
-                    <Power className="w-3.5 h-3.5 text-[#2563EB]" aria-hidden="true" />
-                    <span>{w.active ? 'Deactivate' : 'Activate'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget(w)}
-                    aria-label={`Delete warning ${w.title}`}
-                    className="min-w-[44px] min-h-[44px] px-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-xs font-semibold text-[#DC2626] flex items-center justify-center gap-1.5 hover:bg-[#FEE2E2]"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Delete</span>
-                  </button>
+                  <div className="flex items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      disabled={togglingId === w.id}
+                      onClick={() => handleToggleActive(w)}
+                      className="flex-1 min-h-[38px] px-3 rounded-xl border border-[#E5EAF2] bg-[#F7F9FC] hover:bg-[#EFF6FF] text-xs font-semibold text-[#0F172A] flex items-center justify-center gap-1.5 disabled:opacity-60"
+                    >
+                      <Power className="w-3.5 h-3.5 text-[#2563EB]" aria-hidden="true" />
+                      <span>{w.active ? 'Deactivate' : 'Activate'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(w)}
+                      aria-label={`Delete warning ${w.title}`}
+                      className="min-w-[38px] min-h-[38px] px-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-xs font-semibold text-[#DC2626] flex items-center justify-center gap-1.5 hover:bg-[#FEE2E2]"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })
+              );
+            })}
+          </div>
         )}
       </div>
 

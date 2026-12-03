@@ -188,7 +188,7 @@ export function CategoryFilesPage({ categoryId, onBack, onNavigate }: CategoryFi
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 items-start">
+            <div className="grid grid-cols-2 gap-3 items-start animate-fade-in">
               {files.map((file) => {
                 const saved = isFavorite(file.id);
                 const isAdminAuthor = file.postType === 'official' || file.authorRole === 'admin';
@@ -208,23 +208,25 @@ export function CategoryFilesPage({ categoryId, onBack, onNavigate }: CategoryFi
                         aspect={file.aspect}
                         className="rounded-xl border border-[#E5EAF2]/80"
                       />
-                      <div className="mt-2.5 px-0.5">
+                      <div className="mt-2 px-0.5">
                         <h2 className="text-[13px] font-semibold text-[#0F172A] leading-snug line-clamp-2 min-h-[2.4em]">
                           {file.title}
                         </h2>
-                        <div className="mt-1 flex items-center gap-1 min-w-0">
-                          <span className="text-[11px] font-medium text-[#475569] truncate">
-                            {file.authorName}
+                        <div className="mt-1.5 flex items-center justify-between gap-1.5 text-[11px] text-[#64748B] min-w-0">
+                          <div className="flex items-center gap-1 min-w-0">
+                            <span className="truncate font-medium text-[#475569]">
+                              {file.authorName}
+                            </span>
+                            {isAdminAuthor ? (
+                              <VerifiedBadge variant="red-animated" size={12} />
+                            ) : file.authorVerified ? (
+                              <VerifiedBadge variant="blue" size={12} />
+                            ) : null}
+                          </div>
+                          <span className="inline-flex items-center gap-0.5 tabular-nums shrink-0 text-[10.5px]">
+                            <Download className="w-2.5 h-2.5 text-[#2563EB]" aria-hidden="true" />
+                            <span>{file.downloadCount.toLocaleString()}</span>
                           </span>
-                          {isAdminAuthor ? (
-                            <VerifiedBadge variant="red-animated" size={13} />
-                          ) : file.authorVerified ? (
-                            <VerifiedBadge variant="blue" size={13} />
-                          ) : null}
-                        </div>
-                        <div className="mt-1 flex items-center gap-1 text-[11px] text-[#64748B] tabular-nums">
-                          <Download className="w-3 h-3 shrink-0 text-[#2563EB]" aria-hidden="true" />
-                          <span>{file.downloadCount.toLocaleString()}</span>
                         </div>
                       </div>
                     </button>
@@ -235,13 +237,13 @@ export function CategoryFilesPage({ categoryId, onBack, onNavigate }: CategoryFi
                         void toggleFavorite(file);
                       }}
                       aria-label={saved ? `Remove ${file.title} from saved` : `Save ${file.title}`}
-                      className={`absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm border ${
+                      className={`absolute top-3.5 right-3.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm border transition-all active:scale-90 ${
                         saved
                           ? 'bg-[#FEF2F2]/95 border-[#FECACA] text-[#DC2626]'
                           : 'bg-white/90 border-[#E5EAF2] text-[#64748B]'
                       }`}
                     >
-                      <Heart className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
+                      <Heart className={`w-3.5 h-3.5 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
                     </button>
                   </div>
                 );

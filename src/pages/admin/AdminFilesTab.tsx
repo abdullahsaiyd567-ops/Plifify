@@ -555,7 +555,7 @@ export function AdminFilesTab() {
 
       {/* Search + Source + Category Filter */}
       <div className="space-y-2">
-        <div className="grid grid-cols-3 gap-1.5 bg-white p-1 rounded-2xl border border-[#E5EAF2]">
+        <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#EEF2F7] border border-[#E5EAF2]">
           {(
             [
               { id: 'all', label: 'All Posts' },
@@ -569,9 +569,9 @@ export function AdminFilesTab() {
                 key={src.id}
                 type="button"
                 onClick={() => setSourceFilter(src.id)}
-                className={`min-h-[38px] rounded-xl text-xs font-semibold transition-colors ${
+                className={`min-h-[34px] rounded-lg text-xs font-semibold transition-all ${
                   active
-                    ? 'bg-[#2563EB] text-white'
+                    ? 'bg-white text-[#2563EB] shadow-xs'
                     : 'text-[#64748B] hover:text-[#0F172A]'
                 }`}
               >
@@ -581,33 +581,35 @@ export function AdminFilesTab() {
           })}
         </div>
 
-        <div className="relative">
-          <Search
-            className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter files by title or author..."
-            aria-label="Filter files by title or author"
-            className="w-full min-h-[44px] pl-10 pr-3.5 rounded-xl border border-[#E5EAF2] bg-white text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
-          />
+        <div className="grid grid-cols-12 gap-2">
+          <div className="relative col-span-7">
+            <Search
+              className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search title or author..."
+              aria-label="Filter files by title or author"
+              className="w-full min-h-[40px] pl-9 pr-2.5 rounded-xl border border-[#E5EAF2] bg-white text-xs text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
+            />
+          </div>
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter by category"
+            className="col-span-5 min-h-[40px] px-2.5 rounded-xl border border-[#E5EAF2] bg-white text-xs text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
+          >
+            <option value="all">All Categories</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
         </div>
-        <select
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          aria-label="Filter by category"
-          className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E5EAF2] bg-white text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
-        >
-          <option value="all">All Categories</option>
-          {categories.map((cat) => (
-            <option key={cat.id} value={cat.id}>
-              {cat.name}
-            </option>
-          ))}
-        </select>
       </div>
 
       {loading ? (
@@ -634,12 +636,9 @@ export function AdminFilesTab() {
           <p className="mt-1 text-xs text-[#64748B]">Adjust your filters or publish a new PLP file.</p>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="bg-white rounded-2xl border border-[#E5EAF2] divide-y divide-[#F1F5F9] overflow-hidden animate-fade-in">
           {filteredFiles.map((file) => (
-            <div
-              key={file.id}
-              className="bg-white rounded-2xl border border-[#E5EAF2] p-3 flex items-center gap-3"
-            >
+            <div key={file.id} className="p-3 flex items-center gap-3">
               <div className="w-16 shrink-0">
                 <RatioImage
                   src={file.previewImageUrl}
@@ -661,10 +660,10 @@ export function AdminFilesTab() {
                     · {file.postType === 'official' ? 'Official' : 'Designer'}
                   </span>
                 </div>
-                <p className="text-xs text-[#64748B] truncate mt-0.5">
+                <p className="text-[11px] text-[#64748B] truncate mt-0.5">
                   {categoryNameMap[file.categoryId] ?? 'Uncategorized'} · {file.aspect.label} ·{' '}
                   <span className="text-[#2563EB] font-semibold tabular-nums">
-                    {file.downloadCount.toLocaleString()} downloads
+                    {file.downloadCount.toLocaleString()}
                   </span>
                 </p>
               </div>
@@ -673,7 +672,7 @@ export function AdminFilesTab() {
                   type="button"
                   onClick={() => openEdit(file)}
                   aria-label={`Edit ${file.title}`}
-                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#475569] hover:bg-[#F7F9FC] hover:text-[#2563EB]"
+                  className="min-w-[38px] min-h-[38px] rounded-xl flex items-center justify-center text-[#475569] hover:bg-[#F7F9FC] hover:text-[#2563EB]"
                 >
                   <Edit2 className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -681,7 +680,7 @@ export function AdminFilesTab() {
                   type="button"
                   onClick={() => setDeleteTarget(file)}
                   aria-label={`Delete ${file.title}`}
-                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#DC2626] hover:bg-[#FEF2F2]"
+                  className="min-w-[38px] min-h-[38px] rounded-xl flex items-center justify-center text-[#DC2626] hover:bg-[#FEF2F2]"
                 >
                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                 </button>

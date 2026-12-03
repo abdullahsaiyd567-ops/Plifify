@@ -142,7 +142,7 @@ export function AdminUsersTab() {
             <p className="mt-1 text-xs text-[#64748B]">This user hasn&apos;t downloaded any PLP files yet.</p>
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="bg-white rounded-2xl border border-[#E5EAF2] divide-y divide-[#F1F5F9] overflow-hidden animate-fade-in">
             {userDownloads.map((item) => {
               const dateStr =
                 item.downloadedAt && typeof item.downloadedAt.toDate === 'function'
@@ -155,10 +155,7 @@ export function AdminUsersTab() {
                     })
                   : 'Recent';
               return (
-                <div
-                  key={item.fileId}
-                  className="bg-white rounded-2xl border border-[#E5EAF2] p-3 flex items-center gap-3"
-                >
+                <div key={item.fileId} className="p-3 flex items-center gap-3">
                   <div className="w-16 shrink-0">
                     <RatioImage
                       src={item.previewImageUrl}
@@ -238,7 +235,7 @@ export function AdminUsersTab() {
           <p className="text-sm font-semibold text-[#0F172A]">No users match</p>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="bg-white rounded-2xl border border-[#E5EAF2] divide-y divide-[#F1F5F9] overflow-hidden animate-fade-in">
           {filteredUsers.map((user) => {
             const avatar = getAvatarById(user.avatarId);
             return (
@@ -246,7 +243,7 @@ export function AdminUsersTab() {
                 key={user.uid}
                 type="button"
                 onClick={() => openUserDownloads(user)}
-                className="w-full bg-white rounded-2xl border border-[#E5EAF2] px-3.5 py-3 flex items-center gap-3 text-left hover:border-[#BFDBFE] transition-colors"
+                className="w-full px-3.5 py-3 flex items-center gap-3 text-left hover:bg-[#F8FAFC] transition-colors"
               >
                 <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#E5EAF2] shrink-0">
                   {avatar.render()}

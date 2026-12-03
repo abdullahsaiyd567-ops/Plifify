@@ -449,11 +449,12 @@ export async function deleteDesignerPostAndPublishedFile(input: {
   if (!db) throw new Error('Firestore is not initialized.');
   const postRef = doc(db, 'designerPosts', input.postId);
   const profileRef = doc(db, 'designerProfiles', input.authorId);
+  const targetFileId = input.publishedFileId || input.postId;
 
   try {
     const [profileSnap, fileSnap] = await Promise.all([
       getDoc(profileRef),
-      input.publishedFileId ? getDoc(doc(db, 'files', input.publishedFileId)) : Promise.resolve(null),
+      targetFileId ? getDoc(doc(db, 'files', targetFileId)) : Promise.resolve(null),
     ]);
 
     const batch = writeBatch(db);

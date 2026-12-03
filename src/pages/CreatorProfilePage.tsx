@@ -196,30 +196,30 @@ export function CreatorProfilePage({
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-[#F7F9FC]">
-      <header className="shrink-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#E5EAF2] px-3 py-2 flex items-center justify-between gap-2 pt-safe">
+      <header className="shrink-0 z-20 bg-[#0F172A] text-white px-3 py-2 flex items-center justify-between gap-2 pt-safe">
         <button
           type="button"
           onClick={onBack}
           aria-label="Go back"
-          className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#0F172A] hover:bg-[#F7F9FC] transition-colors"
+          className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-white hover:bg-white/10 transition-colors"
         >
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
-        <h1 className="text-base font-bold text-[#0F172A] truncate">Creator Profile</h1>
+        <h1 className="text-sm font-bold text-white truncate">Creator Channel</h1>
         <div className="w-[44px]" />
       </header>
 
-      <div className="flex-1 overflow-y-auto frame-scroll p-4 pb-8 space-y-4">
+      <div className="flex-1 overflow-y-auto frame-scroll pb-8">
         {loading ? (
           <div className="space-y-4">
-            <div className="h-44 rounded-2xl bg-white border border-[#E5EAF2] animate-pulse" />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="h-44 bg-[#0F172A]/10 animate-pulse" />
+            <div className="px-4 grid grid-cols-2 gap-3">
               <div className="h-44 rounded-2xl bg-white border border-[#E5EAF2] animate-pulse" />
               <div className="h-44 rounded-2xl bg-white border border-[#E5EAF2] animate-pulse" />
             </div>
           </div>
         ) : errorMsg ? (
-          <div className="bg-white rounded-2xl border border-[#E5EAF2] p-6 text-center mt-6">
+          <div className="m-4 bg-white rounded-2xl border border-[#E5EAF2] p-6 text-center">
             <p className="text-sm font-bold text-[#0F172A]">Unable to load creator</p>
             <p className="mt-1.5 text-xs text-[#64748B]">{errorMsg}</p>
             <button
@@ -232,106 +232,115 @@ export function CreatorProfilePage({
             </button>
           </div>
         ) : (
-          <>
-            <section className="bg-white rounded-2xl border border-[#E5EAF2] p-5 shadow-2xs space-y-4">
-              <div className="flex items-start gap-3.5">
-                <div className="w-16 h-16 rounded-2xl overflow-hidden border border-[#E5EAF2] shrink-0">
-                  {displayAvatar.render()}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <h2 className="text-lg font-bold text-[#0F172A] truncate">{displayName}</h2>
-                    {isAdminCreator ? (
-                      <VerifiedBadge variant="red-animated" size={18} showText />
-                    ) : isBlueVerified ? (
-                      <VerifiedBadge variant="blue" size={18} showText />
-                    ) : null}
+          <div className="animate-fade-in">
+            {/* Distinct Creator Channel Hero Card */}
+            <section className="bg-white border-b border-[#E5EAF2]">
+              <div className="h-14 bg-[#0F172A]" />
+              <div className="px-4 pb-5 -mt-8 space-y-4">
+                <div className="flex items-end gap-3.5">
+                  <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-white shadow-md bg-white shrink-0">
+                    {displayAvatar.render()}
                   </div>
-                  <p className="text-xs text-[#64748B] mt-0.5">
-                    {isAdminCreator ? 'Official Plifify Admin' : 'Plifify Designer'}
-                  </p>
-                  {creator?.bio && (
-                    <p className="mt-2 text-xs text-[#475569] leading-relaxed">{creator.bio}</p>
+                  <div className="flex-1 min-w-0 pt-8">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h2 className="text-lg font-bold text-[#0F172A] truncate">{displayName}</h2>
+                      {isAdminCreator ? (
+                        <VerifiedBadge variant="red-animated" size={18} showText />
+                      ) : isBlueVerified ? (
+                        <VerifiedBadge variant="blue" size={18} showText />
+                      ) : null}
+                    </div>
+                    <p className="text-xs text-[#64748B]">
+                      {isAdminCreator ? 'Official Plifify Admin' : 'Plifify Creator'}
+                    </p>
+                  </div>
+                </div>
+
+                {creator?.bio && (
+                  <p className="text-xs text-[#475569] leading-relaxed">{creator.bio}</p>
+                )}
+
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-[#F7F9FC] py-2 px-2">
+                    <p className="text-sm font-bold text-[#0F172A] tabular-nums">
+                      {(creator?.followerCount ?? 0).toLocaleString()}
+                    </p>
+                    <p className="text-[10.5px] text-[#64748B]">Followers</p>
+                  </div>
+                  <div className="rounded-xl bg-[#F7F9FC] py-2 px-2">
+                    <p className="text-sm font-bold text-[#0F172A] tabular-nums">
+                      {(posts.length || creator?.postCount || 0).toLocaleString()}
+                    </p>
+                    <p className="text-[10.5px] text-[#64748B]">Posts</p>
+                  </div>
+                  <div className="rounded-xl bg-[#F7F9FC] py-2 px-2">
+                    <p className="text-sm font-bold text-[#2563EB] tabular-nums">
+                      {(creator?.totalDownloads ?? totalPostDownloads).toLocaleString()}
+                    </p>
+                    <p className="text-[10.5px] text-[#64748B]">Downloads</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {creator && !isOwnProfile && (
+                    <button
+                      type="button"
+                      disabled={followBusy}
+                      onClick={() => void handleToggleFollow()}
+                      className={`flex-1 min-h-[42px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60 ${
+                        isFollowing
+                          ? 'bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8]'
+                          : 'bg-[#0F172A] hover:bg-[#1E293B] text-white'
+                      }`}
+                    >
+                      {isFollowing ? (
+                        <>
+                          <UserCheck className="w-4 h-4" aria-hidden="true" />
+                          <span>Following</span>
+                        </>
+                      ) : (
+                        <>
+                          <UserPlus className="w-4 h-4" aria-hidden="true" />
+                          <span>Follow</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+
+                  {isOwnProfile && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('/designer')}
+                      className="flex-1 min-h-[42px] rounded-xl bg-[#0F172A] text-white text-xs font-semibold flex items-center justify-center gap-2"
+                    >
+                      <span>Open Plifify Studio</span>
+                    </button>
+                  )}
+
+                  {creator?.socialUrl && (
+                    <a
+                      href={creator.socialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[42px] px-4 rounded-xl border border-[#E5EAF2] bg-[#F7F9FC] hover:bg-[#EFF6FF] text-xs font-semibold text-[#0F172A] flex items-center justify-center gap-1.5"
+                    >
+                      <span>Social</span>
+                      <ExternalLink className="w-3.5 h-3.5 text-[#2563EB]" aria-hidden="true" />
+                    </a>
                   )}
                 </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#F1F5F9] text-center">
-                <div className="rounded-xl bg-[#F7F9FC] py-2.5 px-2">
-                  <p className="text-base font-bold text-[#0F172A] tabular-nums">
-                    {creator?.followerCount ?? 0}
-                  </p>
-                  <p className="text-[11px] text-[#64748B]">Followers</p>
-                </div>
-                <div className="rounded-xl bg-[#F7F9FC] py-2.5 px-2">
-                  <p className="text-base font-bold text-[#0F172A] tabular-nums">
-                    {posts.length || creator?.postCount || 0}
-                  </p>
-                  <p className="text-[11px] text-[#64748B]">Posts</p>
-                </div>
-                <div className="rounded-xl bg-[#F7F9FC] py-2.5 px-2">
-                  <p className="text-base font-bold text-[#2563EB] tabular-nums">
-                    {(creator?.totalDownloads ?? totalPostDownloads).toLocaleString()}
-                  </p>
-                  <p className="text-[11px] text-[#64748B]">Downloads</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {creator && !isOwnProfile && (
-                  <button
-                    type="button"
-                    disabled={followBusy}
-                    onClick={() => void handleToggleFollow()}
-                    className={`flex-1 min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-60 ${
-                      isFollowing
-                        ? 'bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8]'
-                        : 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
-                    }`}
-                  >
-                    {isFollowing ? (
-                      <>
-                        <UserCheck className="w-4 h-4" aria-hidden="true" />
-                        <span>Following</span>
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus className="w-4 h-4" aria-hidden="true" />
-                        <span>Follow</span>
-                      </>
-                    )}
-                  </button>
-                )}
-
-                {isOwnProfile && (
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('/designer')}
-                    className="flex-1 min-h-[44px] rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] text-xs font-semibold flex items-center justify-center gap-2"
-                  >
-                    <span>Open Designer Studio</span>
-                  </button>
-                )}
-
-                {creator?.socialUrl && (
-                  <a
-                    href={creator.socialUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[44px] px-4 rounded-xl border border-[#E5EAF2] bg-[#F7F9FC] hover:bg-[#EFF6FF] text-xs font-semibold text-[#0F172A] flex items-center justify-center gap-1.5"
-                  >
-                    <span>Social</span>
-                    <ExternalLink className="w-3.5 h-3.5 text-[#2563EB]" aria-hidden="true" />
-                  </a>
-                )}
               </div>
             </section>
 
             {/* Creator's Published Posts */}
-            <section className="space-y-3">
+            <section className="p-4 space-y-3">
               <div className="flex items-center justify-between px-0.5">
-                <h3 className="text-sm font-bold text-[#0F172A]">Published PLP Files</h3>
-                <span className="text-xs text-[#64748B] tabular-nums">{posts.length}</span>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                  Published Templates
+                </h3>
+                <span className="text-xs font-medium text-[#64748B] tabular-nums">
+                  {posts.length}
+                </span>
               </div>
 
               {posts.length === 0 ? (
@@ -361,12 +370,12 @@ export function CreatorProfilePage({
                             aspect={file.aspect}
                             className="rounded-xl border border-[#E5EAF2]/80"
                           />
-                          <div className="mt-2.5 px-0.5">
+                          <div className="mt-2 px-0.5">
                             <h4 className="text-[13px] font-semibold text-[#0F172A] leading-snug line-clamp-2 min-h-[2.4em]">
                               {file.title}
                             </h4>
-                            <div className="mt-1.5 flex items-center gap-1 text-[11px] text-[#64748B] tabular-nums">
-                              <Download className="w-3 h-3 shrink-0 text-[#2563EB]" aria-hidden="true" />
+                            <div className="mt-1.5 flex items-center gap-1 text-[10.5px] text-[#64748B] tabular-nums">
+                              <Download className="w-2.5 h-2.5 shrink-0 text-[#2563EB]" aria-hidden="true" />
                               <span>{file.downloadCount.toLocaleString()}</span>
                             </div>
                           </div>
@@ -378,13 +387,13 @@ export function CreatorProfilePage({
                             void toggleFavorite(file);
                           }}
                           aria-label={saved ? `Remove ${file.title} from saved` : `Save ${file.title}`}
-                          className={`absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm border ${
+                          className={`absolute top-3.5 right-3.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm border transition-all active:scale-90 ${
                             saved
                               ? 'bg-[#FEF2F2]/95 border-[#FECACA] text-[#DC2626]'
                               : 'bg-white/90 border-[#E5EAF2] text-[#64748B]'
                           }`}
                         >
-                          <Heart className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
+                          <Heart className={`w-3.5 h-3.5 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
                         </button>
                       </div>
                     );
@@ -392,7 +401,7 @@ export function CreatorProfilePage({
                 </div>
               )}
             </section>
-          </>
+          </div>
         )}
       </div>
     </div>

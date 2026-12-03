@@ -12,6 +12,7 @@ import { auth } from '../lib/firebase';
 import { getFriendlyAuthError } from '../lib/authErrors';
 import { PENDING_DESIGNER_JOIN_KEY } from '../lib/designer';
 import { PlififyLogo } from '../components/BrandMark';
+import { DesignerJoinModal } from '../components/DesignerJoinModal';
 import { useToast } from '../context/ToastContext';
 
 type AuthStep = 'choices' | 'email' | 'reset';
@@ -23,6 +24,7 @@ export function AuthScreen({ subtitle }: { subtitle?: string }) {
   const { showToast } = useToast();
   const [step, setStep] = useState<AuthStep>('choices');
   const [emailMode, setEmailMode] = useState<EmailMode>('signin');
+  const [joinInfoOpen, setJoinInfoOpen] = useState(false);
   const [joiningDesigner, setJoiningDesigner] = useState(() => {
     try {
       return window.localStorage.getItem(PENDING_DESIGNER_JOIN_KEY) === '1';
@@ -145,7 +147,7 @@ export function AuthScreen({ subtitle }: { subtitle?: string }) {
             {step === 'reset'
               ? 'Reset password'
               : joiningDesigner
-                ? 'Join Plifify as Designer'
+                ? 'Join as Designer'
                 : 'Sign in to Plifify'}
           </h1>
           <p className="mt-1.5 text-sm text-[#64748B] max-w-[300px]">
@@ -156,13 +158,13 @@ export function AuthScreen({ subtitle }: { subtitle?: string }) {
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E5EAF2] p-5 shadow-xs">
+        <div className="bg-white rounded-2xl border border-[#E5EAF2] p-5 shadow-xs animate-fade-in">
           {joiningDesigner && (
             <div className="mb-4 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] px-3.5 py-2.5 flex items-start justify-between gap-2">
               <div className="flex items-start gap-2 text-xs text-[#1E40AF] leading-relaxed">
                 <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  Designer / Uploader মোড চালু আছে। সাইন ইন সম্পন্ন হলেই আপনার নাম ও মোবাইল নম্বর দিয়ে আবেদন করতে পারবেন।
+                  Designer মোড চালু আছে। সাইন ইন করলেই আবেদন ফর্ম ওপেন হবে।
                 </span>
               </div>
               <button
@@ -170,7 +172,7 @@ export function AuthScreen({ subtitle }: { subtitle?: string }) {
                 onClick={() => setDesignerJoinIntent(false)}
                 className="text-[11px] font-semibold text-[#2563EB] hover:underline shrink-0"
               >
-                বাতিল
+                Cancel
               </button>
             </div>
           )}
@@ -231,18 +233,15 @@ export function AuthScreen({ subtitle }: { subtitle?: string }) {
               </button>
 
               {!joiningDesigner && !subtitle && (
-                <div className="pt-2 border-t border-[#F1F5F9]">
+                <div className="pt-2.5 border-t border-[#F1F5F9]">
                   <button
                     type="button"
                     disabled={anyBusy}
-                    onClick={() => {
-                      setDesignerJoinIntent(true);
-                      setEmailMode('signup');
-                    }}
-                    className="w-full min-h-[44px] rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] text-xs font-bold px-4 flex items-center justify-center gap-2 transition-colors"
+                    onClick={() => setJoinInfoOpen(true)}
+                    className="w-full min-h-[44px] rounded-xl border border-[#E5EAF2] bg-[#F8FAFC] hover:bg-[#EFF6FF] hover:border-[#BFDBFE] text-[#0F172A] text-xs font-bold px-4 flex items-center justify-center gap-2 transition-colors"
                   >
-                    <Palette className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>PLP আপলোড করতে Designer হিসেবে জয়েন করুন</span>
+                    <Palette className="w-4 h-4 text-[#2563EB] shrink-0" aria-hidden="true" />
+                    <span>Join as Designer</span>
                   </button>
                 </div>
               )}
@@ -523,6 +522,17 @@ export function AuthScreen({ subtitle }: { subtitle?: string }) {
       <p className="text-center text-xs text-[#64748B] pt-4">
         PixelLab PLP templates curated for mobile creators.
       </p>
+
+      <DesignerJoinModal
+        open={joinInfoOpen}
+        onClose={() => setJoinInfoOpen(false)}
+        proceedLabel="Continue to Sign Up"
+        onProceed={() => {
+          setJoinInfoOpen(false);
+          setDesignerJoinIntent(true);
+          setEmailMode('signup');
+        }}
+      />
     </div>
   );
 }

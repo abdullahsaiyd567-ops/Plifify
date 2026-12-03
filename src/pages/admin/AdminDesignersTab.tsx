@@ -18,11 +18,13 @@ import {
   RefreshCw,
   Search,
   ShieldX,
+  Trash2,
   UserCheck,
   X,
 } from 'lucide-react';
 import { db, getFriendlyFirestoreMessage, handleFirestoreError, OperationType } from '../../lib/firebase';
 import {
+  deleteDesignerPostAndPublishedFile,
   mapDesignerApplication,
   mapDesignerPost,
   mapDesignerProfile,
@@ -37,6 +39,7 @@ import type {
 } from '../../types/models';
 import { RatioImage } from '../../components/RatioImage';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 
 type SubTab = 'designers' | 'posts';
@@ -75,6 +78,9 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
     label: string;
   } | null>(null);
   const [rejectNote, setRejectNote] = useState('');
+
+  const [deletePostTarget, setDeletePostTarget] = useState<DesignerPost | null>(null);
+  const [deletingPost, setDeletingPost] = useState(false);
 
   const loadAll = useCallback(async () => {
     if (!db) return;
@@ -302,7 +308,7 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
   const approvePost = async (post: DesignerPost) => {
     if (!db || busyId) return;
     if (!categoryNameMap[post.categoryId]) {
-      showToast('Post category no longer exists. Reject this post with a note.', 'error');
+      showToast('Post category no longer exists. Reject or delete this post.', 'error');
       return;
     }
 
@@ -439,41 +445,64 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
     }
   };
 
+  const handleConfirmDeletePost = async () => {
+    if (!deletePostTarget || deletingPost) return;
+    setDeletingPost(true);
+    try {
+      await deleteDesignerPostAndPublishedFile({
+        postId: deletePostTarget.id,
+        authorId: deletePostTarget.authorId,
+        publishedFileId: deletePostTarget.publishedFileId,
+      });
+      showToast('Designer post permanently removed.', 'success');
+      setDeletePostTarget(null);
+      await loadAll();
+    } catch (err) {
+      showToast(getFriendlyFirestoreMessage(err), 'error');
+    } finally {
+      setDeletingPost(false);
+    }
+  };
+
   return (
-    <div className="space-y-4">
-      <div>
-        <h2 className="text-base font-bold text-[#0F172A]">Designers &amp; Approvals</h2>
-        <p className="text-xs text-[#64748B]">
-          Approve creator accounts, manage Blue Verify, and moderate submitted PLP posts.
-        </p>
+    <div className="space-y-3.5 animate-fade-in">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold text-[#0F172A]">Designers &amp; Posts</h2>
+          <p className="text-xs text-[#64748B]">
+            Verify accounts, approve submissions, or remove posts.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void loadAll()}
+          aria-label="Refresh designer data"
+          className="min-w-[38px] min-h-[38px] rounded-xl bg-white border border-[#E5EAF2] flex items-center justify-center text-[#2563EB]"
+        >
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+        </button>
       </div>
 
-      {/* Sub-tabs */}
+      {/* Compact Sub-tabs */}
       <div
         role="tablist"
         aria-label="Designer management sections"
-        className="grid grid-cols-2 gap-1.5 bg-white p-1.5 rounded-2xl border border-[#E5EAF2]"
+        className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#EEF2F7] border border-[#E5EAF2]"
       >
         <button
           type="button"
           role="tab"
           aria-selected={subTab === 'designers'}
           onClick={() => setSubTab('designers')}
-          className={`min-h-[42px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+          className={`min-h-[36px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
             subTab === 'designers'
-              ? 'bg-[#2563EB] text-white'
+              ? 'bg-white text-[#2563EB] shadow-xs'
               : 'text-[#64748B] hover:text-[#0F172A]'
           }`}
         >
-          <span>Designer Accounts</span>
+          <span>Accounts</span>
           {pendingDesignerCount > 0 && (
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums ${
-                subTab === 'designers'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-[#FEF3C7] text-[#B45309]'
-              }`}
-            >
+            <span className="px-1.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[10px] font-bold tabular-nums">
               {pendingDesignerCount}
             </span>
           )}
@@ -483,21 +512,15 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
           role="tab"
           aria-selected={subTab === 'posts'}
           onClick={() => setSubTab('posts')}
-          className={`min-h-[42px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+          className={`min-h-[36px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
             subTab === 'posts'
-              ? 'bg-[#2563EB] text-white'
+              ? 'bg-white text-[#2563EB] shadow-xs'
               : 'text-[#64748B] hover:text-[#0F172A]'
           }`}
         >
-          <span>PLP Submissions</span>
+          <span>PLP Posts</span>
           {pendingPostCount > 0 && (
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums ${
-                subTab === 'posts'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-[#FEF3C7] text-[#B45309]'
-              }`}
-            >
+            <span className="px-1.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[10px] font-bold tabular-nums">
               {pendingPostCount}
             </span>
           )}
@@ -524,7 +547,7 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
                 onClick={() =>
                   subTab === 'designers' ? setDesignerFilter(st) : setPostFilter(st)
                 }
-                className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold border transition-colors shrink-0 ${
+                className={`min-h-[34px] px-3 rounded-xl text-xs font-semibold border transition-colors shrink-0 ${
                   active
                     ? 'bg-[#0F172A] text-white border-[#0F172A]'
                     : 'bg-white text-[#64748B] border-[#E5EAF2] hover:text-[#0F172A]'
@@ -550,16 +573,16 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
                 ? 'Search name, mobile or email...'
                 : 'Search post title or author...'
             }
-            className="w-full min-h-[44px] pl-10 pr-3.5 rounded-xl border border-[#E5EAF2] bg-white text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
+            className="w-full min-h-[40px] pl-10 pr-3.5 rounded-xl border border-[#E5EAF2] bg-white text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
           />
         </div>
       </div>
 
-      {/* Reject Note Form Modal-inline */}
+      {/* Reject Note Form */}
       {rejectTarget && (
         <form
           onSubmit={handleConfirmReject}
-          className="bg-white rounded-2xl border border-[#FECACA] p-4 space-y-3 shadow-xs animate-fade-in"
+          className="bg-white rounded-2xl border border-[#FECACA] p-4 space-y-3 shadow-xs animate-sheet-up"
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-bold text-[#DC2626] truncate">
@@ -572,7 +595,7 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
                 setRejectNote('');
               }}
               aria-label="Close rejection note"
-              className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#64748B]"
+              className="min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center text-[#64748B]"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -583,7 +606,7 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
             onChange={(e) => setRejectNote(e.target.value)}
             maxLength={300}
             placeholder="Reason / feedback for designer (optional)..."
-            className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E5EAF2] bg-[#F7F9FC] text-sm focus:bg-white focus:border-[#DC2626] focus:outline-none"
+            className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#E5EAF2] bg-[#F7F9FC] text-sm focus:bg-white focus:border-[#DC2626] focus:outline-none"
           />
           <div className="flex items-center justify-end gap-2">
             <button
@@ -592,14 +615,14 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
                 setRejectTarget(null);
                 setRejectNote('');
               }}
-              className="min-h-[40px] px-3.5 rounded-xl border border-[#E5EAF2] text-xs font-semibold text-[#64748B]"
+              className="min-h-[38px] px-3.5 rounded-xl border border-[#E5EAF2] text-xs font-semibold text-[#64748B]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={busyId === rejectTarget.id}
-              className="min-h-[40px] px-4 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold disabled:opacity-60"
+              className="min-h-[38px] px-4 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold disabled:opacity-60"
             >
               Confirm Reject
             </button>
@@ -634,7 +657,7 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="bg-white rounded-2xl border border-[#E5EAF2] divide-y divide-[#F1F5F9] overflow-hidden">
             {filteredDesigners.map((item) => {
               const avatar = getAvatarById(item.app.avatarId);
               const isBusy = busyId === item.uid;
@@ -642,10 +665,7 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
               const blueVerified = Boolean(item.profile?.blueVerified);
 
               return (
-                <div
-                  key={item.uid}
-                  className="bg-white rounded-2xl border border-[#E5EAF2] p-3.5 space-y-3"
-                >
+                <div key={item.uid} className="p-3.5 space-y-2.5">
                   <div className="flex items-start gap-3">
                     <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#E5EAF2] shrink-0">
                       {avatar.render()}
@@ -668,11 +688,9 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
                           · {item.app.status}
                         </span>
                       </div>
-                      <p className="text-xs text-[#64748B] truncate mt-0.5">
-                        {item.app.email}
-                      </p>
-                      <p className="text-xs font-semibold text-[#0F172A] flex items-center gap-1.5 mt-1 font-mono-nums">
-                        <Phone className="w-3.5 h-3.5 text-[#2563EB]" aria-hidden="true" />
+                      <p className="text-xs text-[#64748B] truncate">{item.app.email}</p>
+                      <p className="text-xs font-semibold text-[#0F172A] flex items-center gap-1 mt-0.5 font-mono-nums">
+                        <Phone className="w-3 h-3 text-[#2563EB]" aria-hidden="true" />
                         <span>{item.app.mobileNumber}</span>
                       </p>
                     </div>
@@ -685,15 +703,13 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline break-all"
                     >
-                      <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
                       <span>{item.app.socialUrl}</span>
                     </a>
                   )}
 
                   {item.app.bio && (
-                    <p className="text-xs text-[#475569] leading-relaxed bg-[#F7F9FC] rounded-xl px-3 py-2">
-                      {item.app.bio}
-                    </p>
+                    <p className="text-xs text-[#475569] leading-relaxed">{item.app.bio}</p>
                   )}
 
                   {item.profile && isApproved && (
@@ -709,16 +725,16 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
                     </p>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
                     {!isApproved && (
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => updateDesignerStatus(item.uid, 'approved', '')}
-                        className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                        className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60"
                       >
-                        <UserCheck className="w-4 h-4" aria-hidden="true" />
-                        <span>Approve Designer</span>
+                        <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Approve</span>
                       </button>
                     )}
 
@@ -727,14 +743,14 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
                         type="button"
                         disabled={isBusy}
                         onClick={() => toggleBlueVerify(item)}
-                        className={`flex-1 min-h-[42px] px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors disabled:opacity-60 ${
+                        className={`flex-1 min-h-[38px] px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors disabled:opacity-60 ${
                           blueVerified
                             ? 'bg-[#EFF6FF] border-[#2563EB] text-[#1D4ED8]'
                             : 'bg-white border-[#E5EAF2] text-[#0F172A] hover:border-[#2563EB]'
                         }`}
                       >
-                        <BadgeCheck className="w-4 h-4" aria-hidden="true" />
-                        <span>{blueVerified ? 'Blue Verified ✓' : 'Give Blue Verify'}</span>
+                        <BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{blueVerified ? 'Blue Verified ✓' : 'Blue Verify'}</span>
                       </button>
                     )}
 
@@ -750,9 +766,9 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
                           });
                           setRejectNote('');
                         }}
-                        className="min-h-[42px] px-3.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                        className="min-h-[38px] px-3.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60"
                       >
-                        <ShieldX className="w-4 h-4" aria-hidden="true" />
+                        <ShieldX className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{isApproved ? 'Revoke' : 'Reject'}</span>
                       </button>
                     )}
@@ -770,15 +786,12 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="bg-white rounded-2xl border border-[#E5EAF2] divide-y divide-[#F1F5F9] overflow-hidden">
           {filteredPosts.map((post) => {
             const isBusy = busyId === post.id;
             const authorProfile = profilesMap[post.authorId];
             return (
-              <div
-                key={post.id}
-                className="bg-white rounded-2xl border border-[#E5EAF2] p-3.5 space-y-3"
-              >
+              <div key={post.id} className="p-3.5 space-y-2.5">
                 <div className="flex items-start gap-3">
                   <div className="w-20 shrink-0">
                     <RatioImage
@@ -816,7 +829,7 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
                       href={post.downloadUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563EB] hover:underline"
+                      className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563EB] hover:underline"
                     >
                       <ExternalLink className="w-3 h-3" aria-hidden="true" />
                       <span>Inspect PLP Link</span>
@@ -825,7 +838,7 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
                 </div>
 
                 {post.description && (
-                  <p className="text-xs text-[#475569] leading-relaxed bg-[#F7F9FC] rounded-xl px-3 py-2 line-clamp-3">
+                  <p className="text-xs text-[#475569] leading-relaxed line-clamp-2">
                     {post.description}
                   </p>
                 )}
@@ -840,10 +853,10 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
                       type="button"
                       disabled={isBusy}
                       onClick={() => approvePost(post)}
-                      className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                      className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60"
                     >
-                      <Check className="w-4 h-4" aria-hidden="true" />
-                      <span>Approve &amp; Publish</span>
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Approve</span>
                     </button>
                   )}
 
@@ -859,18 +872,40 @@ export function AdminDesignersTab({ onCountsChange }: AdminDesignersTabProps) {
                         });
                         setRejectNote('');
                       }}
-                      className="min-h-[42px] px-3.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                      className="min-h-[38px] px-3.5 rounded-xl border border-[#E5EAF2] bg-[#F7F9FC] hover:bg-[#FEF2F2] hover:border-[#FECACA] text-[#DC2626] text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60"
                     >
-                      <X className="w-4 h-4" aria-hidden="true" />
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{post.status === 'approved' ? 'Unpublish' : 'Reject'}</span>
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => setDeletePostTarget(post)}
+                    aria-label={`Remove ${post.title}`}
+                    className="min-w-[38px] min-h-[38px] px-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#DC2626] text-xs font-semibold flex items-center justify-center gap-1 disabled:opacity-60"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Remove</span>
+                  </button>
                 </div>
               </div>
             );
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deletePostTarget)}
+        title={`Remove "${deletePostTarget?.title ?? ''}"?`}
+        message="This will permanently delete the designer submission and remove it from Plifify if published."
+        confirmLabel="Remove Post"
+        destructive
+        loading={deletingPost}
+        onCancel={() => setDeletePostTarget(null)}
+        onConfirm={handleConfirmDeletePost}
+      />
     </div>
   );
 }

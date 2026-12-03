@@ -178,33 +178,33 @@ export function MyDownloadsPage({
   );
 
   return (
-    <div className="flex-1 overflow-y-auto frame-scroll bg-[#F3F8FF] pb-4 text-[#1E3A5F]">
-      <header className="sticky top-0 z-20 bg-[#EBF4FF]/95 backdrop-blur-md border-b border-[#CFE3FB] px-4 pt-3 pb-3 pt-safe">
+    <div className="flex-1 overflow-y-auto frame-scroll bg-[#F7F9FC] pb-4 text-[#0F172A]">
+      <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#E5EAF2] px-4 pt-3 pb-2.5 pt-safe">
         <div className="flex items-center justify-between gap-3 mb-2.5">
-          <h1 className="text-lg font-bold tracking-tight text-[#1E3A5F]">
+          <h1 className="text-lg font-bold tracking-tight text-[#0F172A]">
             {activeTab === 'downloads' ? 'My Download' : 'Saved PLP'}
           </h1>
-          <span className="text-xs font-semibold text-[#1E3A5F]/75 tabular-nums">
+          <span className="text-xs font-medium text-[#64748B] tabular-nums">
             {activeTab === 'downloads'
               ? `${downloads.length} ${downloads.length === 1 ? 'file' : 'files'}`
-              : `${favorites.length} ${favorites.length === 1 ? 'saved' : 'saved'}`}
+              : `${favorites.length} saved`}
           </span>
         </div>
 
         <div
           role="tablist"
           aria-label="Library sections"
-          className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#DCEBFF] border border-[#CFE3FB]"
+          className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F1F5F9] border border-[#E5EAF2]"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'downloads'}
             onClick={() => setActiveTab('downloads')}
-            className={`min-h-[36px] rounded-lg px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-h-[36px] rounded-lg px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
               activeTab === 'downloads'
-                ? 'bg-white text-[#1E3A5F] shadow-xs'
-                : 'text-[#1E3A5F]/70 hover:text-[#1E3A5F]'
+                ? 'bg-white text-[#2563EB] shadow-xs'
+                : 'text-[#64748B] hover:text-[#0F172A]'
             }`}
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
@@ -215,13 +215,13 @@ export function MyDownloadsPage({
             role="tab"
             aria-selected={activeTab === 'saved'}
             onClick={() => setActiveTab('saved')}
-            className={`min-h-[36px] rounded-lg px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-h-[36px] rounded-lg px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
               activeTab === 'saved'
-                ? 'bg-white text-[#1E3A5F] shadow-xs'
-                : 'text-[#1E3A5F]/70 hover:text-[#1E3A5F]'
+                ? 'bg-white text-[#DC2626] shadow-xs'
+                : 'text-[#64748B] hover:text-[#0F172A]'
             }`}
           >
-            <Heart className="w-3.5 h-3.5 text-[#DC2626]" aria-hidden="true" />
+            <Heart className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Saved ({favorites.length})</span>
           </button>
         </div>
@@ -234,78 +234,77 @@ export function MyDownloadsPage({
               {Array.from({ length: 4 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="bg-[#E3F0FF] rounded-2xl border border-[#CFE3FB] p-3 flex gap-3"
+                  className="bg-white rounded-2xl border border-[#E5EAF2] p-3.5 flex gap-3"
                 >
-                  <div className="w-20 h-20 rounded-xl bg-[#CFE3FB]/70 animate-pulse shrink-0" />
+                  <div className="w-20 h-20 rounded-xl bg-[#EEF2F7] animate-pulse shrink-0" />
                   <div className="flex-1 space-y-2 py-1">
-                    <div className="h-4 w-3/4 rounded bg-[#CFE3FB]/70 animate-pulse" />
-                    <div className="h-3 w-1/2 rounded bg-[#CFE3FB]/70 animate-pulse" />
-                    <div className="h-8 w-full rounded-full bg-[#CFE3FB]/70 animate-pulse" />
+                    <div className="h-4 w-3/4 rounded bg-[#EEF2F7] animate-pulse" />
+                    <div className="h-3 w-1/2 rounded bg-[#EEF2F7] animate-pulse" />
+                    <div className="h-8 w-full rounded-xl bg-[#EEF2F7] animate-pulse" />
                   </div>
                 </div>
               ))}
             </div>
           ) : errorMsg ? (
-            <div className="bg-[#E3F0FF] rounded-2xl border border-[#CFE3FB] p-6 text-center mt-4">
-              <p className="text-sm font-bold text-[#1E3A5F]">Could not load downloads</p>
-              <p className="mt-1.5 text-xs text-[#1E3A5F]/75">{errorMsg}</p>
+            <div className="bg-white rounded-2xl border border-[#E5EAF2] p-6 text-center mt-4">
+              <p className="text-sm font-bold text-[#0F172A]">Could not load downloads</p>
+              <p className="mt-1.5 text-xs text-[#64748B]">{errorMsg}</p>
               <button
                 type="button"
                 onClick={() => setRetryTick((n) => n + 1)}
-                className="mt-4 inline-flex items-center gap-2 min-h-[44px] px-5 py-2 rounded-full bg-[#D2E6FF] border border-[#BFD9FC] text-sm font-semibold text-[#1E3A5F] hover:bg-[#C3DEFF]"
+                className="mt-4 inline-flex items-center gap-2 min-h-[44px] px-5 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8]"
               >
                 <RefreshCw className="w-4 h-4" aria-hidden="true" />
                 <span>Retry</span>
               </button>
             </div>
           ) : downloads.length === 0 ? (
-            <div className="bg-[#E3F0FF] rounded-2xl border border-[#CFE3FB] p-8 text-center mt-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#F3F8FF] border border-[#CFE3FB] text-[#1E3A5F] flex items-center justify-center mx-auto mb-3">
+            <div className="bg-white rounded-2xl border border-[#E5EAF2] p-8 text-center mt-4 animate-fade-in">
+              <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center mx-auto mb-3">
                 <Download className="w-6 h-6" aria-hidden="true" />
               </div>
-              <p className="text-sm font-bold text-[#1E3A5F]">
+              <p className="text-sm font-bold text-[#0F172A]">
                 You haven&apos;t downloaded anything yet.
               </p>
-              <p className="mt-1.5 text-xs text-[#1E3A5F]/75">
+              <p className="mt-1.5 text-xs text-[#64748B]">
                 Templates you download from Plifify will appear here for quick access.
               </p>
               <button
                 type="button"
                 onClick={() => onNavigate('/')}
-                className="mt-5 inline-flex items-center justify-center min-h-[44px] px-5 py-2 rounded-full bg-[#D2E6FF] border border-[#BFD9FC] text-xs font-semibold text-[#1E3A5F] hover:bg-[#C3DEFF] transition-colors"
+                className="mt-5 inline-flex items-center justify-center min-h-[44px] px-5 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-colors"
               >
                 Explore PLP Files
               </button>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3 animate-fade-in">
               {downloads.map((item) => {
                 const isDownloading = activeDownloadId === item.fileId;
                 return (
                   <article
                     key={item.fileId}
-                    className="bg-[#E3F0FF] rounded-2xl border border-[#CFE3FB] p-3.5"
+                    className="bg-white rounded-2xl border border-[#E5EAF2] p-3.5 shadow-2xs"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="w-[84px] shrink-0">
+                      <div className="w-[76px] shrink-0">
                         <RatioImage
                           src={item.previewImageUrl}
                           alt={item.title}
                           aspect={item.aspect}
-                          surfaceClassName="bg-[#F3F8FF]"
-                          className="rounded-xl border border-[#CFE3FB]"
+                          className="rounded-xl border border-[#E5EAF2]"
                         />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h2 className="text-sm font-bold text-[#1E3A5F] leading-snug line-clamp-2">
+                        <h2 className="text-sm font-bold text-[#0F172A] leading-snug line-clamp-2">
                           {item.title}
                         </h2>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#1E3A5F]/75">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B]">
                           <span>{formatShortDate(item.downloadedAt)}</span>
                           {item.times > 1 && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="tabular-nums font-medium">
+                              <span className="tabular-nums font-medium text-[#2563EB]">
                                 {item.times}× downloaded
                               </span>
                             </>
@@ -314,27 +313,27 @@ export function MyDownloadsPage({
                       </div>
                     </div>
 
-                    <div className="mt-3 pt-3 border-t border-[#CFE3FB] flex items-center gap-2">
+                    <div className="mt-3 pt-3 border-t border-[#F1F5F9] flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => onNavigate(`/file/${item.fileId}`)}
-                        className="flex-1 min-h-[44px] px-3 py-2 rounded-full bg-[#F3F8FF] border border-[#CFE3FB] hover:bg-white text-xs font-semibold text-[#1E3A5F] flex items-center justify-center gap-1.5 transition-colors"
+                        className="flex-1 min-h-[42px] px-3 py-2 rounded-xl border border-[#E5EAF2] bg-[#F7F9FC] hover:bg-[#EFF6FF] text-xs font-semibold text-[#0F172A] flex items-center justify-center gap-1.5 transition-colors"
                       >
-                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Open Details</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-[#64748B]" aria-hidden="true" />
+                        <span>Details</span>
                       </button>
                       <button
                         type="button"
                         disabled={isDownloading}
                         onClick={() => handleDownloadAgain(item)}
-                        className="flex-1 min-h-[44px] px-3 py-2 rounded-full bg-[#D2E6FF] border border-[#BFD9FC] hover:bg-[#C3DEFF] text-xs font-semibold text-[#1E3A5F] flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60"
+                        className="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60"
                       >
                         {isDownloading ? (
-                          <span className="w-3.5 h-3.5 border-2 border-[#1E3A5F]/25 border-t-[#1E3A5F] rounded-full animate-spin" />
+                          <span className="w-3.5 h-3.5 border-2 border-white/25 border-t-white rounded-full animate-spin" />
                         ) : (
                           <Download className="w-3.5 h-3.5" aria-hidden="true" />
                         )}
-                        <span>{isDownloading ? 'Opening...' : 'Download Again'}</span>
+                        <span>{isDownloading ? 'Opening...' : 'Download'}</span>
                       </button>
                     </div>
                   </article>
@@ -347,65 +346,64 @@ export function MyDownloadsPage({
             {Array.from({ length: 3 }).map((_, idx) => (
               <div
                 key={idx}
-                className="bg-[#E3F0FF] rounded-2xl border border-[#CFE3FB] p-3 flex gap-3"
+                className="bg-white rounded-2xl border border-[#E5EAF2] p-3.5 flex gap-3"
               >
-                <div className="w-20 h-20 rounded-xl bg-[#CFE3FB]/70 animate-pulse shrink-0" />
+                <div className="w-20 h-20 rounded-xl bg-[#EEF2F7] animate-pulse shrink-0" />
                 <div className="flex-1 space-y-2 py-1">
-                  <div className="h-4 w-3/4 rounded bg-[#CFE3FB]/70 animate-pulse" />
-                  <div className="h-3 w-1/2 rounded bg-[#CFE3FB]/70 animate-pulse" />
+                  <div className="h-4 w-3/4 rounded bg-[#EEF2F7] animate-pulse" />
+                  <div className="h-3 w-1/2 rounded bg-[#EEF2F7] animate-pulse" />
                 </div>
               </div>
             ))}
           </div>
         ) : favorites.length === 0 ? (
-          <div className="bg-[#E3F0FF] rounded-2xl border border-[#CFE3FB] p-8 text-center mt-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#F3F8FF] border border-[#CFE3FB] text-[#DC2626] flex items-center justify-center mx-auto mb-3">
+          <div className="bg-white rounded-2xl border border-[#E5EAF2] p-8 text-center mt-4 animate-fade-in">
+            <div className="w-12 h-12 rounded-2xl bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center mx-auto mb-3">
               <Heart className="w-6 h-6" aria-hidden="true" />
             </div>
-            <p className="text-sm font-bold text-[#1E3A5F]">No saved PLP files yet</p>
-            <p className="mt-1.5 text-xs text-[#1E3A5F]/75">
+            <p className="text-sm font-bold text-[#0F172A]">No saved PLP files yet</p>
+            <p className="mt-1.5 text-xs text-[#64748B]">
               Tap the heart icon on any PLP template to save it here for later.
             </p>
             <button
               type="button"
               onClick={() => onNavigate('/')}
-              className="mt-5 inline-flex items-center justify-center min-h-[44px] px-5 py-2 rounded-full bg-[#D2E6FF] border border-[#BFD9FC] text-xs font-semibold text-[#1E3A5F] hover:bg-[#C3DEFF] transition-colors"
+              className="mt-5 inline-flex items-center justify-center min-h-[44px] px-5 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-colors"
             >
               Browse Templates
             </button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-3 animate-fade-in">
             {favorites.map((fav) => (
               <article
                 key={fav.fileId}
-                className="bg-[#E3F0FF] rounded-2xl border border-[#CFE3FB] p-3.5"
+                className="bg-white rounded-2xl border border-[#E5EAF2] p-3.5 shadow-2xs"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-[84px] shrink-0">
+                  <div className="w-[76px] shrink-0">
                     <RatioImage
                       src={fav.previewImageUrl}
                       alt={fav.title}
                       aspect={fav.aspect}
-                      surfaceClassName="bg-[#F3F8FF]"
-                      className="rounded-xl border border-[#CFE3FB]"
+                      className="rounded-xl border border-[#E5EAF2]"
                     />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h2 className="text-sm font-bold text-[#1E3A5F] leading-snug line-clamp-2">
+                    <h2 className="text-sm font-bold text-[#0F172A] leading-snug line-clamp-2">
                       {fav.title}
                     </h2>
-                    <p className="mt-1.5 text-xs text-[#1E3A5F]/75">
+                    <p className="mt-1.5 text-xs text-[#64748B]">
                       Saved {formatShortDate(fav.savedAt)}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-3 pt-3 border-t border-[#CFE3FB] flex items-center gap-2">
+                <div className="mt-3 pt-3 border-t border-[#F1F5F9] flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onNavigate(`/file/${fav.fileId}`)}
-                    className="flex-1 min-h-[44px] px-3 py-2 rounded-full bg-[#D2E6FF] border border-[#BFD9FC] hover:bg-[#C3DEFF] text-xs font-semibold text-[#1E3A5F] flex items-center justify-center gap-1.5 transition-colors"
+                    className="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Open Details</span>
@@ -420,7 +418,7 @@ export function MyDownloadsPage({
                         aspect: fav.aspect,
                       })
                     }
-                    className="min-h-[44px] px-4 py-2 rounded-full bg-[#F3F8FF] border border-[#CFE3FB] hover:bg-white text-xs font-semibold text-[#DC2626] flex items-center justify-center gap-1.5 transition-colors"
+                    className="min-h-[42px] px-4 py-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-xs font-semibold text-[#DC2626] flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Remove</span>
