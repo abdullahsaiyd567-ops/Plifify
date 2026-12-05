@@ -23,6 +23,7 @@ import {
 import { db, getFriendlyFirestoreMessage, handleFirestoreError, OperationType } from '../lib/firebase';
 import { mapDesignerProfile, mapFileDoc } from '../lib/designer';
 import { logFileDownloadTransaction, openDownloadUrlSafely } from '../lib/downloads';
+import { prefetchPublicIp } from '../lib/deviceIdentity';
 import { getAvatarById } from '../data/avatars';
 import type { Category, DesignerProfile, PlpFile } from '../types/models';
 import { RatioImage } from '../components/RatioImage';
@@ -52,6 +53,10 @@ export function FileDetailPage({ fileId, onBack, onNavigate }: FileDetailPagePro
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
+
+  useEffect(() => {
+    prefetchPublicIp();
+  }, []);
 
   useEffect(() => {
     if (!db || !fileId) {
@@ -244,8 +249,12 @@ export function FileDetailPage({ fileId, onBack, onNavigate }: FileDetailPagePro
         },
         profile ? { name: profile.name, avatarId: profile.avatarId } : undefined,
       );
-      if (result.isOwnFile) {
+      if (result.reason === 'owner') {
         showToast('ডাউনলোড শুরু হয়েছে (নিজের ফাইলে কাউন্ট যোগ হয় না)।', 'info');
+      } else if (result.reason === 'device') {
+        showToast('ডাউনলোড শুরু হয়েছে (একই Device থেকে একাধিকবার কাউন্ট হয় না)।', 'info');
+      } else if (result.reason === 'ip') {
+        showToast('ডাউনলোড শুরু হয়েছে (একই IP থেকে একাধিকবার কাউন্ট হয় না)।', 'info');
       } else if (!result.counted) {
         showToast('ডাউনলোড শুরু হয়েছে (আগেই ডাউনলোড করা আছে)।', 'info');
       } else {

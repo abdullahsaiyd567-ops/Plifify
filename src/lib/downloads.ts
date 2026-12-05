@@ -1,6 +1,11 @@
 import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
 import { normalizeAspect } from './aspect';
+import {
+  buildFileDownloadLockIds,
+  hasDeviceDownloadedLocally,
+  markDeviceDownloadedLocally,
+} from './deviceIdentity';
 import { DEFAULT_AVATAR_ID } from '../data/avatars';
 import type { PlpFile } from '../types/models';
 
@@ -16,10 +21,13 @@ export interface DownloaderIdentity {
   avatarId?: string;
 }
 
+export type DownloadDedupeReason = 'counted' | 'owner' | 'user' | 'device' | 'ip';
+
 export interface DownloadTransactionResult {
   counted: boolean;
   isFirstDownload: boolean;
   isOwnFile: boolean;
+  reason: DownloadDedupeReason;
 }
 
 export async function logFileDownloadTransaction(
@@ -31,17 +39,29 @@ export async function logFileDownloadTransaction(
     throw new Error('Firestore is not initialized.');
   }
 
+  const localAlreadyCounted = hasDeviceDownloadedLocally(file.id);
+  const lockIds = await buildFileDownloadLockIds(file.id);
+
   const fileRef = doc(db, 'files', file.id);
   const userRef = doc(db, 'users', uid);
   const userDownloadRef = doc(db, 'users', uid, 'downloads', file.id);
+  const devLockRef = doc(db, 'files', file.id, 'downloadLocks', lockIds.deviceLockId);
+  const fpLockRef = doc(db, 'files', file.id, 'downloadLocks', lockIds.fingerprintLockId);
+  const ipLockRef = lockIds.ipLockId
+    ? doc(db, 'files', file.id, 'downloadLocks', lockIds.ipLockId)
+    : null;
 
   try {
-    return await runTransaction(db, async (tx) => {
-      const [fileSnap, userSnap, userDownloadSnap] = await Promise.all([
-        tx.get(fileRef),
-        tx.get(userRef),
-        tx.get(userDownloadRef),
-      ]);
+    const txResult = await runTransaction(db, async (tx): Promise<DownloadTransactionResult> => {
+      const [fileSnap, userSnap, userDownloadSnap, devLockSnap, fpLockSnap, ipLockSnap] =
+        await Promise.all([
+          tx.get(fileRef),
+          tx.get(userRef),
+          tx.get(userDownloadRef),
+          tx.get(devLockRef),
+          tx.get(fpLockRef),
+          ipLockRef ? tx.get(ipLockRef) : Promise.resolve(null),
+        ]);
 
       if (!fileSnap.exists()) {
         throw new Error('FILE_NOT_FOUND');
@@ -55,12 +75,22 @@ export async function logFileDownloadTransaction(
 
       // Rule 1: File owner's own download never counts
       if (authorId && authorId === uid) {
-        return { counted: false, isFirstDownload: false, isOwnFile: true };
+        return { counted: false, isFirstDownload: false, isOwnFile: true, reason: 'owner' };
       }
 
       // Rule 2: Repeat download by the same user never counts again
       if (userDownloadSnap.exists()) {
-        return { counted: false, isFirstDownload: false, isOwnFile: false };
+        return { counted: false, isFirstDownload: false, isOwnFile: false, reason: 'user' };
+      }
+
+      // Rule 3: Repeat download from the same device / browser fingerprint never counts again
+      if (localAlreadyCounted || devLockSnap.exists() || fpLockSnap.exists()) {
+        return { counted: false, isFirstDownload: false, isOwnFile: false, reason: 'device' };
+      }
+
+      // Rule 4: Repeat download from the same public IP never counts again
+      if (ipLockSnap?.exists()) {
+        return { counted: false, isFirstDownload: false, isOwnFile: false, reason: 'ip' };
       }
 
       const isDesignerPost = fileData.postType === 'designer' && Boolean(authorId);
@@ -95,6 +125,25 @@ export async function logFileDownloadTransaction(
         downloadedAt: serverTimestamp(),
         times: 1,
       });
+
+      // Persist immutable hashed device, fingerprint, and IP locks for this file
+      tx.set(devLockRef, {
+        fileId: file.id,
+        lockType: 'device',
+        createdAt: serverTimestamp(),
+      });
+      tx.set(fpLockRef, {
+        fileId: file.id,
+        lockType: 'fingerprint',
+        createdAt: serverTimestamp(),
+      });
+      if (ipLockRef) {
+        tx.set(ipLockRef, {
+          fileId: file.id,
+          lockType: 'ip',
+          createdAt: serverTimestamp(),
+        });
+      }
 
       if (userSnap.exists()) {
         const prevUserDownloads =
@@ -150,8 +199,14 @@ export async function logFileDownloadTransaction(
         });
       }
 
-      return { counted: true, isFirstDownload: true, isOwnFile: false };
+      return { counted: true, isFirstDownload: true, isOwnFile: false, reason: 'counted' };
     });
+
+    if (txResult.counted || txResult.reason === 'user') {
+      markDeviceDownloadedLocally(file.id);
+    }
+
+    return txResult;
   } catch (error) {
     if (error instanceof Error && error.message === 'FILE_NOT_FOUND') {
       throw error;

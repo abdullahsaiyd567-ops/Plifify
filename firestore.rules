@@ -117,6 +117,14 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidDownloadLock(data, fileId) {
+      return data.keys().hasAll(['fileId', 'lockType', 'createdAt'])
+        && data.keys().hasOnly(['fileId', 'lockType', 'createdAt'])
+        && data.fileId is string && data.fileId == fileId
+        && data.lockType in ['device', 'fingerprint', 'ip']
+        && data.createdAt is timestamp;
+    }
+
     function isValidDesignerApplication(data, uid) {
       return data.keys().hasAll(['uid', 'name', 'email', 'mobileNumber', 'socialUrl', 'bio', 'avatarId', 'status', 'reviewNote', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['uid', 'name', 'email', 'mobileNumber', 'socialUrl', 'bio', 'avatarId', 'status', 'reviewNote', 'createdAt', 'updatedAt'])
@@ -345,6 +353,19 @@ service cloud.firestore {
         );
       allow delete: if isValidId(fileId)
         && (isAdmin() || (isSignedIn() && existing().postType == 'designer' && existing().authorId == request.auth.uid));
+
+      match /downloadLocks/{lockId} {
+        allow get: if isSignedIn() && isValidId(fileId) && isValidId(lockId);
+        allow list: if false;
+        allow create: if isSignedIn()
+          && isValidId(fileId)
+          && isValidId(lockId)
+          && lockId.matches('^(dev|fp|ip)_[0-9a-f]{40}$')
+          && isValidDownloadLock(incoming(), fileId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/files/$(fileId));
+        allow update, delete: if false;
+      }
     }
 
     // Private Designer Applications (PII isolated: mobile number, email)
