@@ -234,7 +234,7 @@ export function FileDetailPage({ fileId, onBack, onNavigate }: FileDetailPagePro
 
     setDownloading(true);
     try {
-      await logFileDownloadTransaction(
+      const result = await logFileDownloadTransaction(
         firebaseUser.uid,
         {
           id: file.id,
@@ -244,7 +244,13 @@ export function FileDetailPage({ fileId, onBack, onNavigate }: FileDetailPagePro
         },
         profile ? { name: profile.name, avatarId: profile.avatarId } : undefined,
       );
-      showToast('Download started and saved to My Download.', 'success');
+      if (result.isOwnFile) {
+        showToast('ডাউনলোড শুরু হয়েছে (নিজের ফাইলে কাউন্ট যোগ হয় না)।', 'info');
+      } else if (!result.counted) {
+        showToast('ডাউনলোড শুরু হয়েছে (আগেই ডাউনলোড করা আছে)।', 'info');
+      } else {
+        showToast('Download started and saved to My Download.', 'success');
+      }
     } catch {
       showToast('Opened download link, but could not update history.', 'info');
     } finally {

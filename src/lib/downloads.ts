@@ -16,11 +16,17 @@ export interface DownloaderIdentity {
   avatarId?: string;
 }
 
+export interface DownloadTransactionResult {
+  counted: boolean;
+  isFirstDownload: boolean;
+  isOwnFile: boolean;
+}
+
 export async function logFileDownloadTransaction(
   uid: string,
   file: DownloadLogInput,
   downloader?: DownloaderIdentity,
-): Promise<{ isFirstDownload: boolean }> {
+): Promise<DownloadTransactionResult> {
   if (!db) {
     throw new Error('Firestore is not initialized.');
   }
@@ -46,9 +52,18 @@ export async function logFileDownloadTransaction(
         typeof fileData.authorId === 'string' && fileData.authorId.trim()
           ? fileData.authorId.trim()
           : '';
-      const isDesignerPost = fileData.postType === 'designer' && Boolean(authorId);
 
-      // Must perform all transaction reads before any writes
+      // Rule 1: File owner's own download never counts
+      if (authorId && authorId === uid) {
+        return { counted: false, isFirstDownload: false, isOwnFile: true };
+      }
+
+      // Rule 2: Repeat download by the same user never counts again
+      if (userDownloadSnap.exists()) {
+        return { counted: false, isFirstDownload: false, isOwnFile: false };
+      }
+
+      const isDesignerPost = fileData.postType === 'designer' && Boolean(authorId);
       const entryId = `${file.id}__${uid}`;
       const designerProfileRef = authorId ? doc(db!, 'designerProfiles', authorId) : null;
       const designerDownloadRef = authorId
@@ -72,39 +87,25 @@ export async function logFileDownloadTransaction(
       });
 
       const safeAspect = normalizeAspect(file.aspect);
-      const isFirstDownload = !userDownloadSnap.exists();
+      tx.set(userDownloadRef, {
+        fileId: file.id,
+        title: file.title.slice(0, 140),
+        previewImageUrl: file.previewImageUrl,
+        aspect: safeAspect,
+        downloadedAt: serverTimestamp(),
+        times: 1,
+      });
 
-      if (userDownloadSnap.exists()) {
-        const prevTimes =
-          typeof userDownloadSnap.data().times === 'number' ? userDownloadSnap.data().times : 1;
-        tx.update(userDownloadRef, {
-          title: file.title.slice(0, 140),
-          previewImageUrl: file.previewImageUrl,
-          aspect: safeAspect,
-          downloadedAt: serverTimestamp(),
-          times: prevTimes + 1,
+      if (userSnap.exists()) {
+        const prevUserDownloads =
+          typeof userSnap.data().downloadCount === 'number' ? userSnap.data().downloadCount : 0;
+        tx.update(userRef, {
+          downloadCount: prevUserDownloads + 1,
+          lastLoginAt: serverTimestamp(),
         });
-      } else {
-        tx.set(userDownloadRef, {
-          fileId: file.id,
-          title: file.title.slice(0, 140),
-          previewImageUrl: file.previewImageUrl,
-          aspect: safeAspect,
-          downloadedAt: serverTimestamp(),
-          times: 1,
-        });
-
-        if (userSnap.exists()) {
-          const prevUserDownloads =
-            typeof userSnap.data().downloadCount === 'number' ? userSnap.data().downloadCount : 0;
-          tx.update(userRef, {
-            downloadCount: prevUserDownloads + 1,
-            lastLoginAt: serverTimestamp(),
-          });
-        }
       }
 
-      // Record per-user download analytics on designer profile when this is a designer post
+      // Record unique download analytics on designer profile
       if (
         isDesignerPost &&
         designerProfileRef &&
@@ -127,20 +128,7 @@ export async function logFileDownloadTransaction(
           .trim()
           .slice(0, 40);
 
-        if (designerDownloadSnap?.exists()) {
-          const prevTimes =
-            typeof designerDownloadSnap.data().times === 'number'
-              ? designerDownloadSnap.data().times
-              : 1;
-          tx.update(designerDownloadRef, {
-            fileTitle: file.title.slice(0, 140),
-            previewImageUrl: file.previewImageUrl,
-            downloaderName: resolvedName || 'Creator',
-            downloaderAvatarId: resolvedAvatarId || DEFAULT_AVATAR_ID,
-            times: prevTimes + 1,
-            downloadedAt: serverTimestamp(),
-          });
-        } else {
+        if (!designerDownloadSnap?.exists()) {
           tx.set(designerDownloadRef, {
             fileId: file.id,
             fileTitle: file.title.slice(0, 140),
@@ -162,7 +150,7 @@ export async function logFileDownloadTransaction(
         });
       }
 
-      return { isFirstDownload };
+      return { counted: true, isFirstDownload: true, isOwnFile: false };
     });
   } catch (error) {
     if (error instanceof Error && error.message === 'FILE_NOT_FOUND') {

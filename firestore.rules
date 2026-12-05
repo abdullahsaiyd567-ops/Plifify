@@ -336,7 +336,10 @@ service cloud.firestore {
             && exists(/databases/$(database)/documents/categories/$(incoming().categoryId))
             && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'categoryId', 'previewImageUrl', 'downloadUrl', 'aspect', 'postType', 'authorId', 'authorName', 'authorAvatarId', 'authorVerified', 'authorRole', 'updatedAt']))
           ||
-          (incoming().updatedAt == existing().updatedAt
+          ((!('authorId' in existing()) || existing().authorId != request.auth.uid)
+            && !exists(/databases/$(database)/documents/users/$(request.auth.uid)/downloads/$(fileId))
+            && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/downloads/$(fileId))
+            && incoming().updatedAt == existing().updatedAt
             && incoming().diff(existing()).affectedKeys().hasOnly(['downloadCount'])
             && incoming().downloadCount == existing().downloadCount + 1)
         );
@@ -462,7 +465,8 @@ service cloud.firestore {
             && incoming().profileViewCount == existing().profileViewCount + 1
             && existsAfter(/databases/$(database)/documents/designerProfiles/$(uid)/profileViews/$(request.auth.uid)))
           ||
-          (incoming().updatedAt == existing().updatedAt
+          (request.auth.uid != uid
+            && incoming().updatedAt == existing().updatedAt
             && incoming().diff(existing()).affectedKeys().hasOnly(['totalDownloads'])
             && incoming().totalDownloads == existing().totalDownloads + 1)
         );
@@ -518,8 +522,10 @@ service cloud.firestore {
           && isValidId(entryId)
           && isValidFileDownloadLog(incoming())
           && incoming().downloaderUid == request.auth.uid
+          && incoming().downloaderUid != uid
           && incoming().times == 1
           && incoming().downloadedAt == request.time
+          && !exists(/databases/$(database)/documents/users/$(request.auth.uid)/downloads/$(incoming().fileId))
           && exists(/databases/$(database)/documents/files/$(incoming().fileId))
           && get(/databases/$(database)/documents/files/$(incoming().fileId)).data.authorId == uid;
         allow update: if isSignedIn()
